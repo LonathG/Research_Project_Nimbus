@@ -1,0 +1,103 @@
+{
+  "comment": "Blueprint for the Hogwarts environment. World metres: +X east, +Z north, Y up. Used by HogwartsTools/generate_world.py (map, heightmap, splat, trees) and by the Unity builder (buildings).",
+  "world": { "size": 3000, "heightRes": 2049, "splatRes": 2048, "maxHeight": 500, "waterLevel": 20.0, "castleLevel": 52.0 },
+  "lake": [[-520,-300],[-470,-180],[-360,-130],[-230,-150],[-120,-178],[-20,-188],[80,-212],[165,-262],[225,-330],[238,-420],[190,-500],[80,-560],[-60,-590],[-220,-580],[-360,-540],[-470,-470],[-530,-390]],
+  "ravine": { "points": [[-320,212],[-150,224],[-40,214],[80,190],[172,130],[198,30],[194,-80],[172,-235]], "halfWidth": 38, "bottom": 22 },
+  "castlePlateau": [[-178,-130],[128,-130],[140,-95],[146,66],[66,124],[12,150],[-78,150],[-138,80],[-178,62]],
+  "flats": [
+    { "name": "NorthGrounds", "x": -40, "z": 320, "r": 70, "h": 48, "blend": 60 },
+    { "name": "EastBluff", "x": 300, "z": 50, "r": 70, "h": 47, "blend": 55 },
+    { "name": "HagridClearing", "x": 435, "z": -115, "r": 40, "h": 40, "blend": 40 },
+    { "name": "Pitch", "x": -420, "z": 390, "r": 120, "h": 40, "blend": 60 },
+    { "name": "Overlook", "x": 300, "z": -430, "r": 18, "h": 84, "blend": 0 },
+    { "name": "Gardens", "x": 110, "z": 330, "r": 45, "h": 47, "blend": 40 }
+  ],
+  "hills": [
+    { "x": 310, "z": -440, "r": 120, "h": 52 },
+    { "x": -620, "z": 520, "r": 220, "h": 70 },
+    { "x": 650, "z": 450, "r": 260, "h": 60 },
+    { "x": -700, "z": -150, "r": 200, "h": 55 },
+    { "x": 560, "z": -700, "r": 220, "h": 70 }
+  ],
+  "forest": [[470,-660],[520,-320],[505,-60],[545,150],[490,350],[390,520],[210,640],[-100,705],[-320,760],[-360,1250],[1250,1250],[1250,-760],[720,-780]],
+  "castle": [
+    { "id": "AstronomyTower", "type": "rtower", "x": -145, "z": -100, "r": 9, "h": 80, "roof": "cone", "roofH": 28, "balcony": true, "label": "Astronomy Tower" },
+    { "id": "Library", "type": "wing", "x": -105, "z": -78, "w": 40, "d": 20, "h": 26, "roof": "gable" },
+    { "id": "GreatHall", "type": "wing", "x": -35, "z": -78, "w": 80, "d": 26, "h": 22, "roof": "gable", "roofPitch": 58, "buttress": true, "tallWindows": true, "label": "Great Hall" },
+    { "id": "EntranceTower", "type": "stower", "x": 20, "z": -78, "w": 20, "h": 50, "roof": "spire", "roofH": 30 },
+    { "id": "HospitalWing", "type": "wing", "x": 60, "z": -80, "w": 40, "d": 18, "h": 24, "roof": "gable" },
+    { "id": "SouthEastTower", "type": "rtower", "x": 100, "z": -88, "r": 8, "h": 46, "roof": "cone", "roofH": 20 },
+    { "id": "GrandStaircase", "type": "wing", "x": -20, "z": -20, "w": 40, "d": 34, "h": 36, "roof": "hip" },
+    { "id": "CentralSpire", "type": "stower", "x": -20, "z": -20, "w": 14, "h": 64, "roof": "spire", "roofH": 34, "label": "Grand Staircase" },
+    { "id": "LinkRange", "type": "wing", "x": 30, "z": -20, "w": 40, "d": 16, "h": 24, "roof": "gable" },
+    { "id": "ClockCourt", "type": "court", "x": 85, "z": 20, "w": 48, "d": 40, "fountain": true, "label": "Clock Tower Courtyard" },
+    { "id": "ClockNorth", "type": "wing", "x": 85, "z": 47, "w": 62, "d": 14, "h": 20, "roof": "gable" },
+    { "id": "ClockSouth", "type": "wing", "x": 85, "z": -7, "w": 62, "d": 14, "h": 20, "roof": "gable" },
+    { "id": "ClockEast", "type": "wing", "x": 119, "z": 20, "w": 14, "d": 40, "h": 20, "roof": "gable" },
+    { "id": "ClockTower", "type": "stower", "x": 119, "z": -12, "w": 16, "h": 58, "roof": "pyramid", "roofH": 18, "clock": true, "label": "Clock Tower" },
+    { "id": "ClockTurret", "type": "rtower", "x": 119, "z": 52, "r": 6, "h": 32, "roof": "cone", "roofH": 14 },
+    { "id": "CloisterCourt", "type": "court", "x": -100, "z": 0, "w": 44, "d": 44, "arcade": true, "label": "Cloister Courtyard" },
+    { "id": "WestRange", "type": "wing", "x": -137, "z": 0, "w": 14, "d": 58, "h": 24, "roof": "gable" },
+    { "id": "CloisterNorth", "type": "wing", "x": -100, "z": 36, "w": 58, "d": 14, "h": 22, "roof": "gable" },
+    { "id": "CloisterEast", "type": "wing", "x": -64, "z": 0, "w": 14, "d": 58, "h": 22, "roof": "gable" },
+    { "id": "CloisterSouth", "type": "wing", "x": -100, "z": -36, "w": 58, "d": 14, "h": 22, "roof": "gable" },
+    { "id": "RavenclawTower", "type": "rtower", "x": -150, "z": 45, "r": 10, "h": 64, "roof": "cone", "roofH": 26, "label": "West Tower" },
+    { "id": "ViaductCourt", "type": "court", "x": -40, "z": 100, "w": 44, "d": 40, "fountain": true, "label": "Viaduct Courtyard" },
+    { "id": "ViaductWest", "type": "wing", "x": -69, "z": 100, "w": 14, "d": 54, "h": 20, "roof": "gable" },
+    { "id": "ViaductEast", "type": "wing", "x": -11, "z": 100, "w": 14, "d": 54, "h": 20, "roof": "gable" },
+    { "id": "Gatehouse", "type": "wing", "x": -40, "z": 127, "w": 44, "d": 14, "h": 22, "roof": "crenel", "gate": true },
+    { "id": "GateTurretW", "type": "rtower", "x": -60, "z": 137, "r": 5, "h": 32, "roof": "cone", "roofH": 13 },
+    { "id": "GateTurretE", "type": "rtower", "x": -20, "z": 137, "r": 5, "h": 32, "roof": "cone", "roofH": 13 },
+    { "id": "ViaductSouth", "type": "wing", "x": -40, "z": 73, "w": 44, "d": 14, "h": 22, "roof": "gable" },
+    { "id": "CentralRange", "type": "wing", "x": -20, "z": 35, "w": 16, "d": 60, "h": 26, "roof": "gable" },
+    { "id": "NorthWestLink", "type": "wing", "x": -100, "z": 70, "w": 50, "d": 14, "h": 20, "roof": "gable" },
+    { "id": "GryffindorTower", "type": "rtower", "x": 45, "z": 100, "r": 10, "h": 72, "roof": "cone", "roofH": 28, "label": "North Tower" },
+    { "id": "NorthEastRange", "type": "wing", "x": 16, "z": 100, "w": 38, "d": 14, "h": 22, "roof": "gable" },
+    { "id": "NorthEastLink", "type": "wing", "x": 45, "z": 72, "w": 14, "d": 36, "h": 20, "roof": "gable" },
+    { "id": "SouthWall", "type": "wall", "points": [[-152,-114],[-132,-123],[84,-123],[108,-102]], "h": 9 }
+  ],
+  "bridges": [
+    { "id": "Viaduct", "type": "viaduct", "from": [-40,134,51.8], "to": [-40,292,48], "width": 9, "label": "Stone Viaduct" },
+    { "id": "CoveredBridge", "type": "covered", "from": [126,30,51.8], "to": [252,30,47], "width": 5, "label": "Covered Bridge" },
+    { "id": "BoathouseStairs", "type": "stairs", "from": [-96,-127,52], "to": [-60,-188,21.2], "width": 4 }
+  ],
+  "sites": [
+    { "id": "Boathouse", "type": "boathouse", "x": -60, "z": -204, "rot": 0, "y": 20.6, "label": "Boathouse" },
+    { "id": "Greenhouse1", "type": "greenhouse", "x": 300, "z": 52, "w": 30, "d": 10, "rot": 0 },
+    { "id": "Greenhouse2", "type": "greenhouse", "x": 300, "z": 76, "w": 30, "d": 10, "rot": 0, "label": "Greenhouses" },
+    { "id": "Greenhouse3", "type": "greenhouse", "x": 338, "z": 64, "w": 12, "d": 30, "rot": 0 },
+    { "id": "HagridsHut", "type": "hut", "x": 432, "z": -112, "rot": 30, "label": "Hagrid's Hut" },
+    { "id": "Pitch", "type": "pitch", "x": -420, "z": 390, "rot": 10, "length": 150, "width": 56, "label": "Quidditch Pitch" },
+    { "id": "StoneCircle", "type": "stonecircle", "x": -40, "z": 330, "r": 13, "label": "Stone Circle" },
+    { "id": "Gardens", "type": "gardens", "x": 110, "z": 330, "w": 70, "d": 50, "label": "Castle Gardens" },
+    { "id": "Overlook", "type": "overlook", "x": 300, "z": -430, "label": "Lakeside Overlook (VR start)" }
+  ],
+  "paths": [
+    { "w": 6, "pts": [[-40,290],[-40,318]] },
+    { "w": 4.5, "pts": [[-52,336],[-150,362],[-260,382],[-330,392]] },
+    { "w": 5, "pts": [[-36,343],[-30,450],[-90,620],[-170,800],[-230,1050]], "label": "Road to Hogsmeade" },
+    { "w": 4, "pts": [[252,30],[275,48],[290,64]] },
+    { "w": 3.5, "pts": [[320,58],[362,10],[400,-62],[425,-100]] },
+    { "w": 3.2, "pts": [[425,-125],[398,-200],[340,-300],[302,-414]] },
+    { "w": 4, "pts": [[-26,334],[40,335],[75,332]] },
+    { "w": 3.2, "pts": [[-438,330],[-500,180],[-540,20],[-525,-140],[-490,-215]], "label": "Lakeside Walk" },
+    { "w": 2.4, "pts": [[448,-120],[520,-150],[600,-120]], "label": "Forest Trail" },
+    { "w": 3.0, "pts": [[-60,-188],[-60,-196]] }
+  ],
+  "vr": {
+    "start": { "x": 300, "z": -432, "yaw": -50 },
+    "anchors": [
+      { "name": "Viaduct Courtyard", "x": -40, "z": 100 },
+      { "name": "Clock Tower Courtyard", "x": 85, "z": 20 },
+      { "name": "Cloister Courtyard", "x": -100, "z": 0 },
+      { "name": "Stone Circle", "x": -40, "z": 312 },
+      { "name": "Viaduct Midspan", "x": -40, "z": 215 },
+      { "name": "Covered Bridge", "x": 200, "z": 30 },
+      { "name": "Greenhouses", "x": 300, "z": 64 },
+      { "name": "Hagrid's Hut", "x": 418, "z": -95 },
+      { "name": "Boathouse", "x": -60, "z": -186 },
+      { "name": "Quidditch Pitch", "x": -420, "z": 390 },
+      { "name": "Castle Gardens", "x": 110, "z": 310 }
+    ]
+  }
+}
