@@ -390,7 +390,6 @@ namespace Hogwarts.EditorTools
             var sil = so.FindProperty("m_ScaleInLightmap");
             if (sil != null) { sil.floatValue = 0.12f; so.ApplyModifiedPropertiesWithoutUndo(); }
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic);
-            AddTeleportArea(go);
             return t;
         }
 
@@ -434,13 +433,11 @@ namespace Hogwarts.EditorTools
                 var b = (D)o; string id = b.S("id");
                 var pos = b.S("type") == "wall" ? new Vector3(0, CastleY, 0) : new Vector3(b.F("x"), CastleY, b.F("z"));
                 var go = Place($"{PrefabDir}/Castle/Castle_{id}.prefab", castle, pos, 0);
-                if (b.S("type") == "court") AddTeleportArea(go);
             }
             foreach (var o in Layout.A("bridges"))
             {
                 var b = (D)o;
                 var go = Place($"{PrefabDir}/Bridges/Bridge_{b.S("id")}.prefab", bridges, Vector3.zero, 0);
-                AddTeleportArea(go);
             }
             foreach (var o in Layout.A("sites"))
             {
@@ -450,7 +447,6 @@ namespace Hogwarts.EditorTools
                 if (type == "greenhouse" || type == "hut" || type == "stonecircle" || type == "gardens")
                     y = MinGround(terrain, x, z, 6) + 0.02f;
                 var go = Place($"{PrefabDir}/Grounds/Site_{s.S("id")}.prefab", grounds, new Vector3(x, y, z), s.F("rot"));
-                if (type == "pitch" || type == "overlook" || type == "stonecircle" || type == "gardens" || type == "boathouse") AddTeleportArea(go);
                 if (type == "overlook") AddMapBoard(go.transform);
             }
         }
@@ -495,16 +491,6 @@ namespace Hogwarts.EditorTools
             board.transform.localScale = new Vector3(1.1f, 1.1f, 1);
             board.GetComponent<MeshRenderer>().sharedMaterial = Mats[Slot.MapBoard];
             GameObjectUtility.SetStaticEditorFlags(board, StaticEditorFlags.BatchingStatic | StaticEditorFlags.ContributeGI);
-        }
-
-        static void AddTeleportArea(GameObject go)
-        {
-            if (go == null) return;
-            var ta = go.GetComponent<UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea>();
-            if (ta == null) ta = go.AddComponent<UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea>();
-            ta.interactionLayers = UnityEngine.XR.Interaction.Toolkit.InteractionLayerMask.GetMask("Teleport");
-            // keep the player's facing direction when teleporting (more comfortable)
-            ta.matchOrientation = UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.MatchOrientation.None;
         }
 
         // ================================================================== water & backdrop
@@ -694,44 +680,17 @@ namespace Hogwarts.EditorTools
             var overlook = GameObject.Find("Site_Overlook(Clone)") ?? GameObject.Find("Site_Overlook");
             if (overlook != null) sy = overlook.transform.position.y + 0.5f;
 
-            var players = new GameObject("Player");
-            var rigPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/VRTemplateAssets/Prefabs/Setup/Complete XR Origin Set Up Variant.prefab");
-            GameObject rig = null;
-            if (rigPrefab != null)
-            {
-                rig = (GameObject)PrefabUtility.InstantiatePrefab(rigPrefab, players.transform);
-                rig.transform.SetPositionAndRotation(new Vector3(sx, sy, sz), Quaternion.Euler(0, st.F("yaw"), 0));
-                // place the XR Origin itself (child) at the start point too, in case the root is just a container
-                foreach (var t in rig.GetComponentsInChildren<Transform>(true))
-                    if (t.name.StartsWith("XR Origin")) t.SetPositionAndRotation(new Vector3(sx, sy, sz), Quaternion.Euler(0, st.F("yaw"), 0));
-                foreach (var cam in rig.GetComponentsInChildren<Camera>(true))
-                {
-                    cam.farClipPlane = 6000;
-                    cam.nearClipPlane = 0.05f;
-                    var cd = cam.GetUniversalAdditionalCameraData();
-                    cd.renderPostProcessing = true;
-                    cd.antialiasing = AntialiasingMode.None; // MSAA from the URP asset is cheaper & sharper in VR
-                    cd.renderShadows = true;
-                }
-            }
-            else Debug.LogError("[Hogwarts] XR rig prefab not found");
-
-            // teleport anchors at every key location
-            var anchorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/VRTemplateAssets/Prefabs/Teleport/Teleport Anchor.prefab");
-            var anchors = new GameObject("TeleportAnchors"); anchors.transform.SetParent(players.transform, false);
-            Physics.SyncTransforms();
-            foreach (var o in vr.A("anchors"))
-            {
-                var a = (D)o;
-                float x = a.F("x"), z = a.F("z");
-                float y = terrain.SampleHeight(new Vector3(x, 0, z));
-                if (Physics.Raycast(new Vector3(x, 400, z), Vector3.down, out var hit, 600)) y = Mathf.Max(y, hit.point.y);
-                if (anchorPrefab == null) continue;
-                var go = (GameObject)PrefabUtility.InstantiatePrefab(anchorPrefab, anchors.transform);
-                go.name = "Anchor - " + a.S("name");
-                go.transform.position = new Vector3(x, y + 0.02f, z);
-                go.transform.rotation = Quaternion.LookRotation(new Vector3(-x, 0, -z).normalized + Vector3.forward * 1e-3f, Vector3.up);
-            }
+            // Plain viewpoint camera only: no XR rig, locomotion or teleport (the project owner adds their own player).
+            var camGo = new GameObject("Start View Camera") { tag = "MainCamera" };
+            camGo.transform.SetPositionAndRotation(new Vector3(sx, sy + 1.6f, sz), Quaternion.Euler(0, st.F("yaw"), 0));
+            var cam = camGo.AddComponent<Camera>();
+            cam.farClipPlane = 6000;
+            cam.nearClipPlane = 0.05f;
+            camGo.AddComponent<AudioListener>();
+            var cd = cam.GetUniversalAdditionalCameraData();
+            cd.renderPostProcessing = true;
+            cd.antialiasing = AntialiasingMode.None; // MSAA from the URP asset is cheaper & sharper in VR
+            cd.renderShadows = true;
         }
 
         // ================================================================== optimisation & bake
