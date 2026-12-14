@@ -126,8 +126,8 @@ namespace Hogwarts.EditorTools
             m.SetFloat("_HazeDensity", 0.00017f);
             m.SetFloat("_HazeFalloff", 240f);
             m.SetFloat("_HazeBase", 20f);
-            m.SetFloat("_MistDensity", 0.004f);
-            m.SetFloat("_MistFalloff", 8f);
+            m.SetFloat("_MistDensity", 0.0018f);
+            m.SetFloat("_MistFalloff", 4.5f);
             m.SetFloat("_MistBase", 20.5f);
             m.SetFloat("_SunScatter", 1.5f);
             m.SetFloat("_Anisotropy", 0.72f);

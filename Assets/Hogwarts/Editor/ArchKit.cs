@@ -665,9 +665,12 @@ namespace Hogwarts.EditorTools
             // timber house on stone base, open to the lake (south, -z)
             m.Box(Slot.WoodDark, new Vector3(-7, 1.2f, -10.5f), new Vector3(7, 6.8f, 10.5f), false);
             m.Poly(Slot.Metal, new[] { new Vector3(-4.2f, 1.2f, -10.56f), new Vector3(4.2f, 1.2f, -10.56f), new Vector3(4.2f, 5.6f, -10.56f), new Vector3(0, 6.6f, -10.56f), new Vector3(-4.2f, 5.6f, -10.56f) }, Vector3.back);
-            m.Gable(Slot.Roof, Slot.WoodDark, -7, 7, -10.5f, 10.5f, 6.8f, 5.5f, false, lod == 2 ? 0.4f : 0.9f);
+            m.Gable(Slot.Roof, Slot.WoodDark, -7, 7, -10.5f, 10.5f, 6.8f, 9.5f, false, lod == 2 ? 0.4f : 0.9f);
             if (lod < 2)
             {
+                // steep roof with two rows of dormers and a ridge finial
+                if (lod == 0) Dormers(m, -7, 7, -10.5f, 10.5f, 6.8f, 9.5f, false);
+                m.Cyl(Slot.Metal, new Vector2(0, -10.2f), 0.12f, 16.3f, 19.5f, 5, true);
                 foreach (var sx in new[] { -1f, 1f })
                     for (int i = 0; i < 3; i++)
                         m.Window(new Vector3(sx * 7, 4.2f, -5 + i * 5), new Vector3(sx, 0, 0), 1.1f, 1.6f, false, false);

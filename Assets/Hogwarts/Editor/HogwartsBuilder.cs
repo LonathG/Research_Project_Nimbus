@@ -209,8 +209,10 @@ namespace Hogwarts.EditorTools
             m.SetColor("_ShoreColor", new Color(0.24f, 0.26f, 0.19f));
             m.SetFloat("_ShallowDepth", 5f);
             m.SetFloat("_FoamWidth", 0.9f);
-            m.SetFloat("_NormalScale", 0.4f);
-            m.SetFloat("_ReflectionStrength", 1.0f);
+            m.SetFloat("_NormalScale", 0.09f);          // calm, mirror-like lake (reference look)
+            m.SetFloat("_Tiling1", 34f); m.SetFloat("_Tiling2", 13f); m.SetFloat("_Speed", 0.25f);
+            m.SetFloat("_ReflectionStrength", 1.2f);
+            m.SetFloat("_SunGlint", 2.2f);
             m.renderQueue = -1;
             m.enableInstancing = true;
             EditorUtility.SetDirty(m);
@@ -558,6 +560,111 @@ namespace Hogwarts.EditorTools
                 if (type == "overlook") AddMapBoard(go.transform);
             }
             PlaceRocks(env, terrain);
+            PlaceWaterfallAndBirds(env, terrain);
+        }
+
+        /// <summary>A waterfall spilling from the lake-facing cliff (east of the boathouse) and a flock of birds over the towers.</summary>
+        static void PlaceWaterfallAndBirds(Transform env, Terrain terrain)
+        {
+            var root = new GameObject("Waterfall").transform; root.SetParent(env, false);
+            var sh = Shader.Find("Hogwarts/Waterfall");
+            Material WMat(string n, bool spray)
+            {
+                string p = $"{MatDir}/M_{n}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+                if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, p); }
+                m.shader = sh; m.SetFloat("_Spray", spray ? 1 : 0); m.enableInstancing = true; EditorUtility.SetDirty(m);
+                return m;
+            }
+            // lip on the plateau edge, falling outward in an arc to the water / ground below
+            float x0 = 62f, lipZ = -131f, lipY = CastleY - 4f;
+            float baseY = Mathf.Max(WaterY, terrain.SampleHeight(new Vector3(x0, 0, lipZ - 12f)) + terrain.transform.position.y);
+            var verts = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
+            int rows = 24; float w = 5.5f;
+            for (int i = 0; i <= rows; i++)
+            {
+                float t = i / (float)rows;
+                float y = Mathf.Lerp(lipY, baseY - 0.3f, t);
+                float z = lipZ - 1.5f - 9f * Mathf.Sqrt(t) + Mathf.Sin(t * 9f) * 0.4f;   // curls away from the face, then drops
+                float ww = w * (0.8f + t * 0.6f);
+                verts.Add(new Vector3(x0 - ww / 2, y, z)); verts.Add(new Vector3(x0 + ww / 2, y, z));
+                float v = t * (lipY - baseY) / 12f;
+                uvs.Add(new Vector2(0, v)); uvs.Add(new Vector2(1, v));
+                if (i > 0) { int b = (i - 1) * 2; tris.AddRange(new[] { b, b + 2, b + 1, b + 1, b + 2, b + 3 }); }
+            }
+            var mesh = new Mesh { name = "Waterfall" }; mesh.SetVertices(verts); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            string mp = $"{MeshDir}/Waterfall.asset"; if (File.Exists(mp)) AssetDatabase.DeleteAsset(mp); AssetDatabase.CreateAsset(mesh, mp);
+            var fall = new GameObject("WaterfallRibbon"); fall.transform.SetParent(root, false);
+            fall.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var fr = fall.AddComponent<MeshRenderer>(); fr.sharedMaterial = WMat("Waterfall", false); fr.shadowCastingMode = ShadowCastingMode.Off;
+            var spray = GameObject.CreatePrimitive(PrimitiveType.Quad); spray.name = "WaterfallSpray";
+            UnityEngine.Object.DestroyImmediate(spray.GetComponent<Collider>());
+            spray.transform.SetParent(root, false);
+            spray.transform.SetPositionAndRotation(new Vector3(x0, baseY + 0.15f, lipZ - 10.5f), Quaternion.Euler(90, 0, 0));
+            spray.transform.localScale = new Vector3(14, 10, 1);
+            var sr = spray.GetComponent<MeshRenderer>(); sr.sharedMaterial = WMat("WaterfallSpray", true); sr.shadowCastingMode = ShadowCastingMode.Off;
+
+            // birds
+            var birdsGo = new GameObject("Birds");
+            birdsGo.transform.SetParent(env, false);
+            birdsGo.transform.position = new Vector3(-20, 0, -60);
+            var birds = birdsGo.AddComponent<Hogwarts.HogwartsBirds>();
+            string bp = $"{MatDir}/M_Birds.mat";
+            var bm = AssetDatabase.LoadAssetAtPath<Material>(bp);
+            var unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            if (bm == null) { bm = new Material(unlit); AssetDatabase.CreateAsset(bm, bp); }
+            bm.shader = unlit; bm.SetColor("_BaseColor", new Color(0.07f, 0.06f, 0.06f)); bm.SetFloat("_Cull", 0); bm.enableInstancing = true; EditorUtility.SetDirty(bm);
+            birds.material = bm; birds.height = CastleY + 70f; birds.radius = 60f; birds.count = 22;
+        }
+
+        /// <summary>Places Models/Cliff_HD.fbx chunks (world-space meshes) as LOD prefabs. Returns false if the model is missing.</summary>
+        static bool PlaceCliff(Transform env)
+        {
+            string fbx = $"{Root}/Models/Cliff_HD.fbx";
+            var mi = AssetImporter.GetAtPath(fbx) as ModelImporter;
+            if (mi == null) return false;
+            if (mi.materialImportMode != ModelImporterMaterialImportMode.None || !mi.bakeAxisConversion || !mi.generateSecondaryUV)
+            {
+                mi.materialImportMode = ModelImporterMaterialImportMode.None;
+                mi.bakeAxisConversion = true;
+                mi.importNormals = ModelImporterNormals.Import;
+                mi.generateSecondaryUV = true;
+                mi.importAnimation = false; mi.importCameras = false; mi.importLights = false; mi.importBlendShapes = false;
+                mi.meshCompression = ModelImporterMeshCompression.Off;
+                mi.SaveAndReimport();
+            }
+            var meshes = AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<Mesh>().ToDictionary(m => m.name);
+            var root = new GameObject("Cliffs").transform; root.SetParent(env, false);
+            float[] trans = { 0.3f, 0.08f, 0.008f };
+            int n = 0;
+            for (int i = 0; meshes.ContainsKey($"Cliff_{i}_LOD0"); i++, n++)
+            {
+                var go = new GameObject($"Cliff_{i}");
+                go.transform.SetParent(root, false);
+                var lods = new List<LOD>();
+                for (int l = 0; l < 3; l++)
+                {
+                    if (!meshes.TryGetValue($"Cliff_{i}_LOD{l}", out var mesh)) continue;
+                    var c = new GameObject($"Cliff_{i}_LOD{l}");
+                    c.transform.SetParent(go.transform, false);
+                    c.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var mr = c.AddComponent<MeshRenderer>();
+                    mr.sharedMaterial = Mats[Slot.Rock];
+                    mr.receiveGI = l == 0 ? ReceiveGI.Lightmaps : ReceiveGI.LightProbes;
+                    if (l == 0) { var so = new SerializedObject(mr); so.FindProperty("m_ScaleInLightmap").floatValue = 0.35f; so.ApplyModifiedPropertiesWithoutUndo(); }
+                    lods.Add(new LOD(trans[l], new Renderer[] { mr }));
+                    if (l == 1) c.AddComponent<MeshCollider>().sharedMesh = mesh;
+                }
+                var g = go.AddComponent<LODGroup>();
+                g.SetLODs(lods.ToArray()); g.fadeMode = LODFadeMode.None; g.RecalculateBounds();
+                SetStaticRecursive(go);
+                // thin displaced shell: let it be culled, but never use it to cull (avoids false occlusion of the castle above)
+                foreach (var tr in go.GetComponentsInChildren<Transform>(true))
+                    GameObjectUtility.SetStaticEditorFlags(tr.gameObject, GameObjectUtility.GetStaticEditorFlags(tr.gameObject) & ~StaticEditorFlags.OccluderStatic);
+            }
+            var b0 = meshes.TryGetValue("Cliff_0_LOD0", out var m0) ? m0.bounds : default;
+            Debug.Log($"[Hogwarts] cliff chunks: {n}, chunk0 bounds {b0.min} .. {b0.max}");
+            return n > 0;
         }
 
         /// <summary>Rock crags around the castle plateau (so the castle sits on a cliff, not a lawn) plus
@@ -584,6 +691,8 @@ namespace Hogwarts.EditorTools
                 placed++;
             }
 
+            // 0) the Blender-modelled cliff wall (HogwartsTools/blender_cliffs.py) replaces the crag blocks
+            bool cliff = PlaceCliff(env);
             // 1) crags hugging the plateau edge
             var poly = Layout.A("castlePlateau").Select(J.V2).ToList();
             Vector2 centroid = Vector2.zero; foreach (var p in poly) centroid += p; centroid /= poly.Count;
@@ -594,7 +703,7 @@ namespace Hogwarts.EditorTools
                 var dir = (b - a) / len;
                 var outward = new Vector2(dir.y, -dir.x);
                 if (Vector2.Dot(outward, (a + b) / 2 - centroid) < 0) outward = -outward;
-                for (float d = 0; d < len; d += 6f + R() * 4f)
+                for (float d = 0; d < len && !cliff; d += 6f + R() * 4f)
                 {
                     var p = a + dir * d + outward * (2.5f + R() * 4f);
                     if (Blocked(p, 22f)) continue;

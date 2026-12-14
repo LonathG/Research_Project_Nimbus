@@ -30,14 +30,14 @@ Material:
     m_Ints: []
     m_Floats:
     - _FoamWidth: 0.9
-    - _NormalScale: 0.4
-    - _ReflectionStrength: 1
+    - _NormalScale: 0.09
+    - _ReflectionStrength: 1.2
     - _ShallowDepth: 5
     - _Smoothness: 0.93
-    - _Speed: 0.6
-    - _SunGlint: 3.5
-    - _Tiling1: 18
-    - _Tiling2: 7
+    - _Speed: 0.25
+    - _SunGlint: 2.2
+    - _Tiling1: 34
+    - _Tiling2: 13
     m_Colors:
     - _DeepColor: {r: 0.035, g: 0.085, b: 0.095, a: 1}
     - _FoamColor: {r: 0.86, g: 0.86, b: 0.82, a: 1}

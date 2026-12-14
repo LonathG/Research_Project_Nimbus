@@ -148,7 +148,8 @@ def build_heights():
     # steep, ledged rock faces (reads as a crag the castle grows out of) instead of a grassy mound
     rock = fbm(X, Z, 18, 3, 101)
     jag = fbm(X, Z, 7, 2, 103)
-    width = np.clip(12 + rock * 8, 6, 22)                # cliff band 6-22 m wide, varies along the edge
+    # sheer drop just outside the plateau edge: the Blender cliff wall (blender_cliffs.py) forms the rock face
+    width = np.clip(2.5 + rock * 1.0, 1.5, 4.0)
     t = np.clip((sdc + 1.5) / width, 0, 1)
     ledges = np.floor(t * 4 + jag * 0.8) / 4            # 3-4 stepped ledges down the face
     t = np.where(t >= 1, 1.0, np.clip(t * 0.55 + ledges * 0.45, 0, 1))   # ledges only inside the band

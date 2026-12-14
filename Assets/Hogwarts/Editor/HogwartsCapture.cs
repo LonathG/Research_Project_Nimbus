@@ -88,22 +88,11 @@ namespace Hogwarts.EditorTools
         {
             var t = Object.FindFirstObjectByType<Terrain>();
             var ov = GameObject.Find("Site_Overlook(Clone)") ?? GameObject.Find("Site_Overlook");
-            // a line-up of the tree prefabs on a temporary stage, 30 m from the camera
-            var stage = new GameObject("dbg_trees");
-            string[] tn = { "Tree_Pine", "Tree_Fir", "Tree_Oak", "Tree_Bush" };
-            var c0 = new Vector3(700, 0, -560); float sy0 = t.SampleHeight(c0) + t.transform.position.y;
-            for (int i = 0; i < tn.Length; i++)
-            {
-                var pf = AssetDatabase.LoadAssetAtPath<GameObject>($"{HogwartsBuilder.Root}/Prefabs/Trees/{tn[i]}.prefab");
-                var go = (GameObject)Object.Instantiate(pf, stage.transform);
-                go.transform.position = c0 + new Vector3(i * 12 - 18, sy0, 0);
-            }
-            Shot("dbg_trees", c0 + new Vector3(0, sy0 + 8, -34), c0 + new Vector3(0, sy0 + 8, 0), 60, 1280, 720);
-            Shot("dbg_trees_far", c0 + new Vector3(0, sy0 + 10, -160), c0 + new Vector3(0, sy0 + 8, 0), 30, 1280, 720);
-            Object.DestroyImmediate(stage);
+            Shot("dbg_ref_far", new Vector3(-60, 24f, -520), new Vector3(-30, 62, -110), 50, 1280, 960);
+            Shot("dbg_ref", new Vector3(-70, 23.5f, -330), new Vector3(-30, 62, -110), 62, 1280, 960);
+            Shot("dbg_cliff_close", new Vector3(-20, 24, -185), new Vector3(-40, 40, -130), 70, 1280, 720);
             var td = t.terrainData;
             float gy = t.SampleHeight(new Vector3(430, 0, -150)) + t.transform.position.y;
-            Shot("dbg_grass_close", new Vector3(430, gy + 1.7f, -150), new Vector3(440, gy + 0.5f, -135), 70, 1280, 720);
             return $"protos={td.detailPrototypes.Length} | " + $"terrainH={t.SampleHeight(new Vector3(300, 0, -432)):0.00} overlookY={(ov ? ov.transform.position.y : -1):0.00} cam={Camera.main?.transform.position}";
         });
 

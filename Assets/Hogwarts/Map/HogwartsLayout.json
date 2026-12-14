@@ -1,7 +1,7 @@
 {
   "comment": "Blueprint for the Hogwarts environment. World metres: +X east, +Z north, Y up. Used by HogwartsTools/generate_world.py (map, heightmap, splat, trees) and by the Unity builder (buildings).",
   "world": { "size": 3000, "heightRes": 2049, "splatRes": 2048, "maxHeight": 500, "waterLevel": 20.0, "castleLevel": 52.0 },
-  "lake": [[-520,-300],[-470,-180],[-360,-130],[-230,-150],[-120,-178],[-20,-188],[80,-212],[165,-262],[225,-330],[238,-420],[190,-500],[80,-560],[-60,-590],[-220,-580],[-360,-540],[-470,-470],[-530,-390]],
+  "lake": [[-520,-300],[-470,-180],[-360,-130],[-250,-142],[-200,-148],[-184,-137],[-120,-137],[-20,-137],[80,-137],[134,-138],[152,-172],[190,-262],[225,-330],[238,-420],[190,-500],[80,-560],[-60,-590],[-220,-580],[-360,-540],[-470,-470],[-530,-390]],
   "ravine": { "points": [[-320,212],[-150,224],[-40,214],[80,190],[172,130],[198,30],[194,-80],[172,-235]], "halfWidth": 38, "bottom": 22 },
   "castlePlateau": [[-178,-130],[128,-130],[140,-95],[146,66],[66,124],[12,150],[-78,150],[-138,80],[-178,62]],
   "flats": [
@@ -54,15 +54,23 @@
     { "id": "GryffindorTower", "type": "rtower", "x": 45, "z": 100, "r": 10, "h": 72, "roof": "cone", "roofH": 42, "label": "North Tower" },
     { "id": "NorthEastRange", "type": "wing", "x": 16, "z": 100, "w": 38, "d": 14, "h": 22, "roof": "gable" },
     { "id": "NorthEastLink", "type": "wing", "x": 45, "z": 72, "w": 14, "d": 36, "h": 20, "roof": "gable" },
+    { "id": "CliffHall", "type": "wing", "x": -78, "z": -112, "w": 52, "d": 16, "h": 22, "roof": "gable", "roofPitch": 56 },
+    { "id": "CliffTurret", "type": "rtower", "x": -114, "z": -111, "r": 6, "h": 30, "roof": "cone", "roofH": 18 },
+    { "id": "CliffKeep", "type": "rtower", "x": -10, "z": -112, "r": 13, "h": 44, "roof": "cone", "roofH": 40, "balcony": true },
+    { "id": "KeepSpireA", "type": "rtower", "x": -28, "z": -104, "r": 3, "h": 58, "roof": "cone", "roofH": 18 },
+    { "id": "KeepSpireB", "type": "rtower", "x": -25, "z": -96, "r": 2.5, "h": 64, "roof": "cone", "roofH": 16 },
+    { "id": "KeepSpireC", "type": "rtower", "x": -33, "z": -98, "r": 2.2, "h": 52, "roof": "cone", "roofH": 14 },
+    { "id": "SouthRange", "type": "wing", "x": 50, "z": -116, "w": 60, "d": 14, "h": 20, "roof": "gable" },
+    { "id": "CliffTowerE", "type": "rtower", "x": 95, "z": -118, "r": 7, "h": 40, "roof": "cone", "roofH": 26 },
     { "id": "SouthWall", "type": "wall", "points": [[-152,-114],[-132,-123],[84,-123],[108,-102]], "h": 9 }
   ],
   "bridges": [
     { "id": "Viaduct", "type": "viaduct", "from": [-40,134,51.8], "to": [-40,292,48], "width": 9, "label": "Stone Viaduct" },
     { "id": "CoveredBridge", "type": "covered", "from": [126,30,51.8], "to": [252,30,47], "width": 5, "label": "Covered Bridge" },
-    { "id": "BoathouseStairs", "type": "stairs", "from": [-96,-127,52], "to": [-60,-188,21.2], "width": 4 }
+    { "id": "BoathouseStairs", "type": "stairs", "from": [-20,-127,52], "to": [-70,-140,21.2], "width": 4 }
   ],
   "sites": [
-    { "id": "Boathouse", "type": "boathouse", "x": -60, "z": -204, "rot": 0, "y": 20.6, "label": "Boathouse" },
+    { "id": "Boathouse", "type": "boathouse", "x": -60, "z": -152, "rot": 0, "y": 20.6, "label": "Boathouse" },
     { "id": "Greenhouse1", "type": "greenhouse", "x": 300, "z": 52, "w": 30, "d": 10, "rot": 0 },
     { "id": "Greenhouse2", "type": "greenhouse", "x": 300, "z": 76, "w": 30, "d": 10, "rot": 0, "label": "Greenhouses" },
     { "id": "Greenhouse3", "type": "greenhouse", "x": 338, "z": 64, "w": 12, "d": 30, "rot": 0 },
@@ -95,7 +103,7 @@
       { "name": "Covered Bridge", "x": 200, "z": 30 },
       { "name": "Greenhouses", "x": 300, "z": 64 },
       { "name": "Hagrid's Hut", "x": 418, "z": -95 },
-      { "name": "Boathouse", "x": -60, "z": -186 },
+      { "name": "Boathouse", "x": -60, "z": -168 },
       { "name": "Quidditch Pitch", "x": -420, "z": 390 },
       { "name": "Castle Gardens", "x": 110, "z": 310 }
     ]

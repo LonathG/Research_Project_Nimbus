@@ -31,8 +31,8 @@ Material:
     - _HazeFalloff: 240
     - _MaxOpacity: 0.9
     - _MistBase: 20.5
-    - _MistDensity: 0.004
-    - _MistFalloff: 8
+    - _MistDensity: 0.0018
+    - _MistFalloff: 4.5
     - _SkyDistance: 9000
     - _SkyFog: 0.5
     - _SunScatter: 1.5
