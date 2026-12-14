@@ -8,12 +8,12 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_HogwartsSky
-  m_Shader: {fileID: 106, guid: 0000000000000000f000000000000000, type: 0}
+  m_Shader: {fileID: 4800000, guid: d20cb54016a962849b93264a70092176, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords:
+  m_ValidKeywords: []
+  m_InvalidKeywords:
   - _SUNDISK_HIGH_QUALITY
-  m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -27,12 +27,25 @@ Material:
     m_Ints: []
     m_Floats:
     - _AtmosphereThickness: 0.85
-    - _Exposure: 1.25
+    - _CloudCoverage: 0.5
+    - _CloudScale: 1.1
+    - _CloudSoftness: 0.22
+    - _CloudSpeed: 0.004
+    - _Exposure: 1
     - _SunDisk: 2
-    - _SunSize: 0.045
+    - _SunGlow: 1.6
+    - _SunIntensity: 30
+    - _SunSize: 0.028
     - _SunSizeConvergence: 6
     m_Colors:
-    - _GroundColor: {r: 0.42, g: 0.44, b: 0.4, a: 1}
+    - _CloudLitColor: {r: 1, g: 0.9, b: 0.76, a: 1}
+    - _CloudShadowColor: {r: 0.44, g: 0.48, b: 0.58, a: 1}
+    - _GroundColor: {r: 0.34, g: 0.34, b: 0.32, a: 1}
+    - _HorizonColor: {r: 0.66, g: 0.72, b: 0.78, a: 1}
     - _SkyTint: {r: 0.46, g: 0.55, b: 0.7, a: 1}
+    - _SunColor: {r: 1, g: 0.78, b: 0.52, a: 1}
+    - _SunDir: {r: -0.5998821, g: 0.22495106, b: -0.7678141, a: 0}
+    - _SunHorizonColor: {r: 1, g: 0.8, b: 0.52, a: 1}
+    - _ZenithColor: {r: 0.2, g: 0.36, b: 0.62, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

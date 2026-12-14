@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 713059246501831815}
-  m_Mesh: {fileID: 2521381515206695088, guid: a5aee6ffeff1c644ea942fd87bc4ec94, type: 2}
+  m_Mesh: {fileID: 722385722983585697, guid: a5aee6ffeff1c644ea942fd87bc4ec94, type: 2}
 --- !u!23 &212371962649277610
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -132,7 +132,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3253757820951372737}
-  m_Mesh: {fileID: -2921014693077513990, guid: a5aee6ffeff1c644ea942fd87bc4ec94, type: 2}
+  m_Mesh: {fileID: 254119097880121411, guid: a5aee6ffeff1c644ea942fd87bc4ec94, type: 2}
 --- !u!23 &8660880170724854521
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -326,8 +326,8 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7162692878230157115}
   serializedVersion: 2
-  m_LocalReferencePoint: {x: 0, y: 45, z: 0}
-  m_Size: 114
+  m_LocalReferencePoint: {x: 0, y: 51, z: 0}
+  m_Size: 126
   m_FadeMode: 0
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
@@ -366,4 +366,4 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: -2921014693077513990, guid: a5aee6ffeff1c644ea942fd87bc4ec94, type: 2}
+  m_Mesh: {fileID: 254119097880121411, guid: a5aee6ffeff1c644ea942fd87bc4ec94, type: 2}

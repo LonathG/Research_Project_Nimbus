@@ -145,10 +145,16 @@ def build_heights():
     # castle plateau with rocky cliff falloff
     cm = poly_mask(L["castlePlateau"], HN)
     sdc = signed_dist(cm, cell)
-    w = 1 - smoothstep(-4, 32, sdc)
+    # steep, ledged rock faces (reads as a crag the castle grows out of) instead of a grassy mound
     rock = fbm(X, Z, 18, 3, 101)
-    h = h * (1 - w) + (CASTLE - 0.3) * w + w * (1 - w) * 4 * rock * 5
-    h = np.where(sdc < -4, CASTLE - 0.3, h)
+    jag = fbm(X, Z, 7, 2, 103)
+    width = np.clip(12 + rock * 8, 6, 22)                # cliff band 6-22 m wide, varies along the edge
+    t = np.clip((sdc + 1.5) / width, 0, 1)
+    ledges = np.floor(t * 4 + jag * 0.8) / 4            # 3-4 stepped ledges down the face
+    t = np.where(t >= 1, 1.0, np.clip(t * 0.55 + ledges * 0.45, 0, 1))   # ledges only inside the band
+    w = 1 - t ** 0.6
+    h = h * (1 - w) + (CASTLE - 0.3) * w + (w * (1 - w) * 4) * (rock * 4 + jag * 2)
+    h = np.where(sdc < -1.5, CASTLE - 0.3, h)
     # bridge landings: keep ground under bridge ends close to deck heights
     for b in L["bridges"]:
         if b["type"] == "stairs":
@@ -174,7 +180,7 @@ def build_splat(H, X, Z):
     n1 = fbm(X, Z, 70, 3, 201)
     n2 = fbm(X, Z, 25, 2, 211)
 
-    rock = smoothstep(27, 40, slope + n2 * 6) + smoothstep(250, 330, H + n1 * 40)
+    rock = smoothstep(24, 36, slope + n2 * 6) + smoothstep(250, 330, H + n1 * 40)
     rock = np.clip(rock, 0, 1)
     sand = (1 - smoothstep(1.5, 7 + n2 * 3, sdl)) * (1 - smoothstep(25, 30, slope))
     path = 1 - smoothstep(-0.8, 1.2 + n2 * 0.6, pd)

@@ -28,8 +28,8 @@ namespace Hogwarts.EditorTools
                 cd.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
                 var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
                 cam.targetTexture = rt;
-                cam.Render();
-                cam.Render(); // second pass lets auto LOD/streaming settle
+                foreach (var tr in Terrain.activeTerrains) tr.Flush();
+                for (int k = 0; k < 4; k++) cam.Render(); // extra passes let LODs, streaming and terrain detail patches settle
                 var prev = RenderTexture.active;
                 RenderTexture.active = rt;
                 var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
@@ -45,7 +45,69 @@ namespace Hogwarts.EditorTools
             return name;
         }
 
-        public static string All()
+        public static string All() => HogwartsLook.WithScenePipeline(AllInner);
+        public static string Timing() => HogwartsLook.WithScenePipeline(TimingInner);
+
+        /// <summary>Per-feature cost at the Standalone default quality level (Ultra): toggles one feature at a time.</summary>
+        public static string TimingBreakdown() => HogwartsLook.WithScenePipeline(() =>
+        {
+            int q = QualitySettings.GetQualityLevel();
+            QualitySettings.SetQualityLevel(QualitySettings.names.Length - 1, false);
+            var sb = new System.Text.StringBuilder($"quality={QualitySettings.names[QualitySettings.GetQualityLevel()]} lodBias={QualitySettings.lodBias}\n");
+            var asset = (UniversalRenderPipelineAsset)QualitySettings.renderPipeline;
+            var rd = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(HogwartsBuilder.Root + "/Settings/Hogwarts_URP_Renderer.asset");
+            var terrain = Object.FindFirstObjectByType<Terrain>();
+            var grass = Object.FindFirstObjectByType<Hogwarts.HogwartsGrass>();
+            var sun = Object.FindFirstObjectByType<Light>();
+            float shadowDist = asset.shadowDistance;
+            void Feature(string n, bool on) { foreach (var f in rd.rendererFeatures) if (f && f.name.Contains(n)) f.SetActive(on); }
+            var cases = new (string, System.Action, System.Action)[]
+            {
+                ("full", () => { }, () => { }),
+                ("no SSAO", () => Feature("Ambient", false), () => Feature("Ambient", true)),
+                ("no fog pass", () => Feature("Atmosphere", false), () => Feature("Atmosphere", true)),
+                ("no sun shadows", () => sun.shadows = LightShadows.None, () => sun.shadows = LightShadows.Soft),
+                ("shadow dist 120", () => asset.shadowDistance = 120, () => asset.shadowDistance = shadowDist),
+                ("no trees", () => terrain.drawTreesAndFoliage = false, () => terrain.drawTreesAndFoliage = true),
+                ("no grass", () => grass.enabled = false, () => grass.enabled = true),
+            };
+            try
+            {
+                foreach (var c in cases)
+                {
+                    c.Item2();
+                    sb.Append(c.Item1 + ": " + TimingInner().Replace("\r", "").Replace(" per eye-frame (editor, 2064x2208, MSAA4)", "").Replace("\n", " | ") + "\n");
+                    c.Item3();
+                }
+            }
+            finally { QualitySettings.SetQualityLevel(q, false); }
+            return sb.ToString();
+        });
+
+        public static string Debug1() => HogwartsLook.WithScenePipeline(() =>
+        {
+            var t = Object.FindFirstObjectByType<Terrain>();
+            var ov = GameObject.Find("Site_Overlook(Clone)") ?? GameObject.Find("Site_Overlook");
+            // a line-up of the tree prefabs on a temporary stage, 30 m from the camera
+            var stage = new GameObject("dbg_trees");
+            string[] tn = { "Tree_Pine", "Tree_Fir", "Tree_Oak", "Tree_Bush" };
+            var c0 = new Vector3(700, 0, -560); float sy0 = t.SampleHeight(c0) + t.transform.position.y;
+            for (int i = 0; i < tn.Length; i++)
+            {
+                var pf = AssetDatabase.LoadAssetAtPath<GameObject>($"{HogwartsBuilder.Root}/Prefabs/Trees/{tn[i]}.prefab");
+                var go = (GameObject)Object.Instantiate(pf, stage.transform);
+                go.transform.position = c0 + new Vector3(i * 12 - 18, sy0, 0);
+            }
+            Shot("dbg_trees", c0 + new Vector3(0, sy0 + 8, -34), c0 + new Vector3(0, sy0 + 8, 0), 60, 1280, 720);
+            Shot("dbg_trees_far", c0 + new Vector3(0, sy0 + 10, -160), c0 + new Vector3(0, sy0 + 8, 0), 30, 1280, 720);
+            Object.DestroyImmediate(stage);
+            var td = t.terrainData;
+            float gy = t.SampleHeight(new Vector3(430, 0, -150)) + t.transform.position.y;
+            Shot("dbg_grass_close", new Vector3(430, gy + 1.7f, -150), new Vector3(440, gy + 0.5f, -135), 70, 1280, 720);
+            return $"protos={td.detailPrototypes.Length} | " + $"terrainH={t.SampleHeight(new Vector3(300, 0, -432)):0.00} overlookY={(ov ? ov.transform.position.y : -1):0.00} cam={Camera.main?.transform.position}";
+        });
+
+        static string AllInner()
         {
             var vr = (System.Collections.Generic.Dictionary<string, object>)((System.Collections.Generic.Dictionary<string, object>)MiniJson.Parse(File.ReadAllText(HogwartsBuilder.Root + "/Map/HogwartsLayout.json")))["vr"];
             var st = (System.Collections.Generic.Dictionary<string, object>)vr["start"];
@@ -79,7 +141,7 @@ namespace Hogwarts.EditorTools
             return sb.ToString();
         }
 
-        public static string Timing()
+        static string TimingInner()
         {
             var terrain = Object.FindFirstObjectByType<Terrain>();
             var cam = new GameObject("__TimingCam").AddComponent<Camera>();
@@ -100,11 +162,14 @@ namespace Hogwarts.EditorTools
                 foreach (var v in views)
                 {
                     cam.transform.position = v.Item2; cam.transform.rotation = Quaternion.LookRotation(v.Item3 - v.Item2);
-                    cam.Render();
+                    cam.Render(); cam.Render();
+                    UnityEngine.Rendering.AsyncGPUReadback.Request(rt).WaitForCompletion();
                     var sw = System.Diagnostics.Stopwatch.StartNew();
                     for (int i = 0; i < 10; i++) cam.Render();
+                    double submit = sw.Elapsed.TotalMilliseconds / 10;
+                    UnityEngine.Rendering.AsyncGPUReadback.Request(rt).WaitForCompletion(); // wait for the GPU to finish all 10 frames
                     sw.Stop();
-                    sb.AppendLine($"{v.Item1}: {sw.Elapsed.TotalMilliseconds / 10:0.00} ms/frame (editor, CPU submit, one eye)");
+                    sb.AppendLine($"{v.Item1}: submit {submit:0.00} ms, incl. GPU {sw.Elapsed.TotalMilliseconds / 10:0.00} ms per eye-frame (editor, 2064x2208, MSAA4)");
                 }
                 cam.targetTexture = null; Object.DestroyImmediate(rt);
             }

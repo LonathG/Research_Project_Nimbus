@@ -52,7 +52,7 @@ def blend(a, b, t):
     return a * (1 - t[..., None]) + b * t[..., None]
 
 # ------------------------------------------------------------ stone wall (ashlar), 4 m tile
-def stone_wall(n=1024, name="StoneWall", base="#b9ad97", rows=9):
+def stone_wall(n=2048, name="StoneWall", base="#a2998a", rows=9):
     hmap = np.zeros((n, n)); tint = np.zeros((n, n, 3))
     rh = n // rows
     yy, xx = np.mgrid[0:n, 0:n]
@@ -78,24 +78,24 @@ def stone_wall(n=1024, name="StoneWall", base="#b9ad97", rows=9):
             hmap[sub] = hb
             tint[sub] = block_tint
             x += w
-    tint[hmap < 0.05] = col("#8a8070")
+    tint[hmap < 0.05] = col("#6f675c")
     det = tnoise(n, 16, 21, 5)
     fine = tnoise(n, 64, 22, 3)
     h = hmap * 0.8 + det * 0.12 + fine * 0.06
     dirt = np.clip(tnoise(n, 6, 23, 3) * 1.4, 0, 1)
     rgb = tint * (0.9 + det[..., None] * 0.12 + fine[..., None] * 0.08)
-    rgb = blend(rgb, col("#7d7564"), dirt * 0.35)
+    rgb = blend(rgb, col("#625b50"), dirt * 0.45)
     smooth = 0.18 + fine * 0.05
     save(name, rgb, smooth, h, 5.0)
 
 # ------------------------------------------------------------ dressed trim stone, 2 m tile
 def trim(n=512):
     det = tnoise(n, 8, 31, 5); fine = tnoise(n, 48, 32, 3)
-    rgb = col("#cfc4ad") * (0.94 + det[..., None] * 0.08 + fine[..., None] * 0.05)
+    rgb = col("#b8ad98") * (0.94 + det[..., None] * 0.08 + fine[..., None] * 0.05)
     save("StoneTrim", rgb, 0.25 + fine * 0.04, det * 0.3 + fine * 0.1, 3.0)
 
 # ------------------------------------------------------------ slate roof, 3 m tile
-def slate(n=1024):
+def slate(n=2048):
     rows = 14
     rh = n // rows
     h = np.zeros((n, n)); tint = np.zeros((n, n, 3))
@@ -113,7 +113,7 @@ def slate(n=1024):
             ly = (ys - y0)[:, None] / rh
             hb = 0.3 + 0.7 * ly  # tile thicker at the lower edge (overlap)
             h[np.ix_(ys, xs)] = hb
-            t = col("#566072") * r.uniform(0.8, 1.15)
+            t = col("#4b4f58") * r.uniform(0.8, 1.15)
             t += np.array([r.uniform(-8, 6), r.uniform(-6, 6), r.uniform(-4, 10)])
             tint[np.ix_(ys, xs)] = t
     gap = h == 0
@@ -170,10 +170,10 @@ def glass(n=512):
     save("GreenhouseGlass", rgb, sm, frame * 1.0, 2.0)
 
 # ------------------------------------------------------------ terrain layers
-def grass(n=1024):
+def grass(n=2048):
     a = tnoise(n, 6, 81, 5); b = tnoise(n, 48, 82, 3); c = tnoise(n, 160, 83, 2)
-    rgb = blend(np.broadcast_to(col("#4d6e2c"), (n, n, 3)).copy(), col("#73903f"), np.clip(a * 1.1 + 0.5, 0, 1))
-    rgb = blend(rgb, col("#3f6328"), np.clip(b, 0, 1) * 0.45)
+    rgb = blend(np.broadcast_to(col("#4f6229"), (n, n, 3)).copy(), col("#6e7a3a"), np.clip(a * 1.1 + 0.5, 0, 1))
+    rgb = blend(rgb, col("#3b5222"), np.clip(b, 0, 1) * 0.45)
     rgb *= (0.88 + c[..., None] * 0.18)
     dry = np.clip(tnoise(n, 4, 84, 3) * 2 - 0.5, 0, 1)
     rgb = blend(rgb, col("#9a9558"), dry * 0.3)
@@ -186,11 +186,11 @@ def forest_floor(n=1024):
     rgb *= (0.85 + c[..., None] * 0.2)
     save("ForestFloor", rgb, 0.1 + c * 0.03, b * 0.4 + c * 0.4, 3.5)
 
-def rock(n=1024):
+def rock(n=2048):
     yy, xx = np.mgrid[0:n, 0:n]
     a = tnoise(n, 4, 101, 6); b = tnoise(n, 24, 102, 4); c = tnoise(n, 96, 103, 2)
     strata = np.sin((yy / n) * 2 * math.pi * 9 + a * 6) * 0.5 + 0.5
-    rgb = blend(np.broadcast_to(col("#7d766b"), (n, n, 3)).copy(), col("#a59d8e"), np.clip(strata * 0.6 + b * 0.5 + 0.2, 0, 1))
+    rgb = blend(np.broadcast_to(col("#6c665d"), (n, n, 3)).copy(), col("#9a9284"), np.clip(strata * 0.6 + b * 0.5 + 0.2, 0, 1))
     rgb *= (0.85 + c[..., None] * 0.15)
     moss = np.clip(tnoise(n, 6, 104, 4) * 2 - 0.4, 0, 1)
     rgb = blend(rgb, col("#5f6e3a"), moss * 0.3)
@@ -235,7 +235,7 @@ def flagstones(n=1024):
                 idx = np.where(closer, k, idx)
                 d1 = np.where(closer, d, d1)
     edge = np.clip((d2 - d1) / 6, 0, 1)
-    tints = np.array([col("#bdb39c") * r.uniform(0.82, 1.08) for _ in range(len(pts))])
+    tints = np.array([col("#a89f8c") * r.uniform(0.82, 1.08) for _ in range(len(pts))])
     fine = tnoise(n, 48, 122, 3)
     rgb = tints[idx] * (0.9 + fine[..., None] * 0.1)
     rgb = blend(np.broadcast_to(col("#6e6656"), (n, n, 3)).copy(), rgb, edge)
@@ -280,7 +280,19 @@ def clock(n=256):
     rgb[hand1 | hand2] = col("#1a140e")
     save("ClockFace", rgb, 0.4)
 
+def grass_blade(w=64, hgt=256):
+    """Vertical gradient for ground-cover blades: dark, damp base -> sunlit straw-tinted tips (v = 0 at base)."""
+    v = np.linspace(0, 1, hgt)[:, None, None]
+    base, mid, tip = col("#3a4a22"), col("#687b33"), col("#b4ad66")
+    rgb = np.where(v < 0.55, base + (mid - base) * (v / 0.55), mid + (tip - mid) * ((v - 0.55) / 0.45))
+    rgb = np.broadcast_to(rgb, (hgt, w, 3)).copy()
+    x = np.linspace(0, 1, w)[None, :, None]
+    rgb *= 0.9 + 0.12 * np.sin(x * math.pi * 6) ** 2   # a few blade tones across U
+    rgb = rgb[::-1]                                    # image row 0 = top = tip
+    save("GrassBlade", rgb, 0.18)
+
 if __name__ == "__main__":
+    grass_blade()
     stone_wall(); trim(); slate(); wood(); wood(512, "WoodDark", "#3e2a1c"); window(); glass()
     grass(); forest_floor(); rock(); gravel(); flagstones(); bark()
     foliage(); foliage(512, "FoliageOak", "#3e6a2a", "#7a9a3c"); water_normal(); pitch(); clock()

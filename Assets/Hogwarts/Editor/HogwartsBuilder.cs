@@ -93,13 +93,18 @@ namespace Hogwarts.EditorTools
                 ti.sRGBTexture = !normal;
                 ti.mipmapEnabled = true;
                 ti.streamingMipmaps = true;
-                ti.anisoLevel = map ? 2 : 4;
+                ti.anisoLevel = map ? 2 : 8;
                 ti.wrapMode = map || path.Contains("Window") || path.Contains("Clock") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
                 ti.textureCompression = TextureImporterCompression.Compressed;
-                ti.compressionQuality = 50;
-                int max = map ? (path.Contains("_2048") ? 2048 : 4096) : path.Contains("Window") || path.Contains("Clock") ? 256 : 1024;
+                ti.compressionQuality = 100;
+                ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Standalone", overridden = true, maxTextureSize = map ? 2048 : 2048, format = normal ? TextureImporterFormat.BC5 : TextureImporterFormat.BC7, compressionQuality = 100 });
+                int max = map ? (path.Contains("_2048") ? 2048 : 4096) : path.Contains("Window") || path.Contains("Clock") ? 256 : 2048;
                 ti.maxTextureSize = max;
                 ti.alphaSource = normal ? TextureImporterAlphaSource.None : TextureImporterAlphaSource.FromInput;
+                bool card = path.Contains("FoliageCard");
+                ti.alphaIsTransparency = card;
+                ti.mipMapsPreserveCoverage = card;           // foliage cards keep their density in the distance
+                if (card) { ti.alphaTestReferenceValue = 0.45f; ti.wrapMode = TextureWrapMode.Clamp; ti.maxTextureSize = 1024; }
                 ti.SaveAndReimport();
             }
         }
@@ -108,6 +113,21 @@ namespace Hogwarts.EditorTools
 
         // ================================================================== materials
         public static readonly Dictionary<Slot, Material> Mats = new Dictionary<Slot, Material>();
+
+        /// <summary>Switches a Lit material to the weathered variant (same inputs) and sets its weathering.</summary>
+        static Material Weather(Material m, float variation, float grime, float moss)
+        {
+            var sh = Shader.Find("Hogwarts/WeatheredLit");
+            if (sh == null) { Debug.LogError("[Hogwarts] WeatheredLit shader missing"); return m; }
+            var kws = m.shaderKeywords;
+            m.shader = sh;
+            m.shaderKeywords = kws;
+            m.SetFloat("_DetailAlbedoMapScale", variation);
+            m.SetFloat("_Parallax", grime);
+            m.SetFloat("_ClearCoatMask", moss);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
 
         static Material MakeLit(string name, Texture2D albedo, Texture2D normal, Color tint, float smooth = 0.3f, float metal = 0, bool smoothFromAlpha = true, float bump = 1)
         {
@@ -142,9 +162,9 @@ namespace Hogwarts.EditorTools
         static void BuildMaterials()
         {
             Mats.Clear();
-            Mats[Slot.Wall] = MakeLit("StoneWall", Tex("StoneWall_A"), Tex("StoneWall_N"), new Color(1.0f, 0.97f, 0.93f), 0.5f, 0, true, 1.1f);
-            Mats[Slot.Trim] = MakeLit("StoneTrim", Tex("StoneTrim_A"), Tex("StoneTrim_N"), Color.white, 0.5f);
-            Mats[Slot.Roof] = MakeLit("RoofSlate", Tex("RoofSlate_A"), Tex("RoofSlate_N"), new Color(0.92f, 0.95f, 1.0f), 0.8f, 0, true, 1.2f);
+            Mats[Slot.Wall] = Weather(MakeLit("StoneWall", Tex("StoneWall_A"), Tex("StoneWall_N"), new Color(0.98f, 0.95f, 0.90f), 0.45f, 0, true, 1.3f), 0.9f, 0.85f, 0.55f);
+            Mats[Slot.Trim] = Weather(MakeLit("StoneTrim", Tex("StoneTrim_A"), Tex("StoneTrim_N"), new Color(0.96f, 0.93f, 0.88f), 0.45f), 0.7f, 0.6f, 0.7f);
+            Mats[Slot.Roof] = Weather(MakeLit("RoofSlate", Tex("RoofSlate_A"), Tex("RoofSlate_N"), new Color(0.86f, 0.84f, 0.82f), 0.75f, 0, true, 1.3f), 0.8f, 0.2f, 0.35f);
             Mats[Slot.Window] = MakeLit("WindowGlow", Tex("Window_A"), null, Color.white, 0.75f, 0, false);
             Emissive(Mats[Slot.Window], Tex("Window_A"), new Color(1.0f, 0.62f, 0.28f) * 1.9f);
             Mats[Slot.Wood] = MakeLit("Wood", Tex("Wood_A"), Tex("Wood_N"), Color.white, 0.4f);
@@ -165,7 +185,7 @@ namespace Hogwarts.EditorTools
             Mats[Slot.PineLeaf] = MakeLit("FoliagePine", Tex("FoliagePine_A"), Tex("FoliagePine_N"), new Color(0.95f, 1.0f, 0.95f), 0.3f);
             Mats[Slot.OakLeaf] = MakeLit("FoliageOak", Tex("FoliageOak_A"), Tex("FoliageOak_N"), Color.white, 0.3f);
             Mats[Slot.Hedge] = MakeLit("Hedge", Tex("FoliageOak_A"), Tex("FoliageOak_N"), new Color(0.75f, 0.85f, 0.7f), 0.3f);
-            Mats[Slot.Rock] = MakeLit("Rock", Tex("Rock_A"), Tex("Rock_N"), Color.white, 0.5f);
+            Mats[Slot.Rock] = Weather(MakeLit("Rock", Tex("Rock_A"), Tex("Rock_N"), new Color(0.78f, 0.76f, 0.72f), 0.35f, 0, true, 1.5f), 1.0f, 0.7f, 0.9f);
             Mats[Slot.Gravel] = MakeLit("Gravel", Tex("Gravel_A"), Tex("Gravel_N"), Color.white, 0.4f);
             Mats[Slot.Pumpkin] = MakeLit("Pumpkin", null, null, new Color(0.92f, 0.45f, 0.08f), 0.45f, 0, false);
             Mats[Slot.Lantern] = MakeLit("LanternGlow", null, null, new Color(1f, 0.8f, 0.5f), 0.6f, 0, false);
@@ -184,6 +204,14 @@ namespace Hogwarts.EditorTools
             if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, path); }
             m.shader = sh;
             m.SetTexture("_NormalMap", Tex("Water_N"));
+            m.SetColor("_DeepColor", new Color(0.035f, 0.085f, 0.095f));
+            m.SetColor("_ShallowColor", new Color(0.13f, 0.21f, 0.22f));
+            m.SetColor("_ShoreColor", new Color(0.24f, 0.26f, 0.19f));
+            m.SetFloat("_ShallowDepth", 5f);
+            m.SetFloat("_FoamWidth", 0.9f);
+            m.SetFloat("_NormalScale", 0.4f);
+            m.SetFloat("_ReflectionStrength", 1.0f);
+            m.renderQueue = -1;
             m.enableInstancing = true;
             EditorUtility.SetDirty(m);
             return m;
@@ -248,8 +276,67 @@ namespace Hogwarts.EditorTools
             for (int t = 0; t < 4; t++)
             {
                 int type = t;
+                if (MakeModelTreePrefab(names[t])) continue; // Blender-modelled tree (HogwartsTools/blender_trees.py)
                 MakeLodPrefab(names[t], PrefabDir + "/Trees", l => NatureKit.Tree(type, l), type == 3 ? new[] { 0.1f, 0.03f } : TreeLods, false);
             }
+        }
+
+        static Material CardMaterial(string name, Texture2D albedo, Color tint)
+        {
+            var m = MakeLit(name, albedo, null, tint, 0.12f, 0, false);
+            m.SetFloat("_AlphaClip", 1); m.SetFloat("_Cutoff", 0.45f); m.EnableKeyword("_ALPHATEST_ON");
+            m.SetFloat("_AlphaToMask", 1);                // MSAA alpha-to-coverage: soft card edges, no shimmer
+            m.SetFloat("_Cull", 0); m.doubleSidedGI = true;
+            m.SetFloat("_SpecularHighlights", 0); m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            m.SetOverrideTag("RenderType", "TransparentCutout");
+            m.renderQueue = (int)RenderQueue.AlphaTest;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>Builds a LOD prefab from Models/{name}_HD.fbx (objects {name}_LOD0..n; slot 0 bark, slot 1 foliage).</summary>
+        static bool MakeModelTreePrefab(string name)
+        {
+            string fbx = $"{Root}/Models/{name}_HD.fbx";
+            var mi = AssetImporter.GetAtPath(fbx) as ModelImporter;
+            if (mi == null) return false;
+            if (mi.materialImportMode != ModelImporterMaterialImportMode.None || !mi.bakeAxisConversion || mi.importNormals != ModelImporterNormals.Import)
+            {
+                mi.materialImportMode = ModelImporterMaterialImportMode.None;
+                mi.bakeAxisConversion = true;
+                mi.importNormals = ModelImporterNormals.Import;
+                mi.importAnimation = false; mi.importBlendShapes = false; mi.importCameras = false; mi.importLights = false;
+                mi.isReadable = false; mi.meshCompression = ModelImporterMeshCompression.Off;
+                mi.SaveAndReimport();
+            }
+            var meshes = AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<Mesh>().ToDictionary(m => m.name);
+            bool broadleaf = name == "Tree_Oak" || name == "Tree_Bush";
+            var foliage = name == "Tree_Fir" ? CardMaterial("FoliageCardFir", Tex("FoliageCardPine_A"), new Color(0.72f, 0.80f, 0.74f))
+                : broadleaf ? CardMaterial("FoliageCardLeaf", Tex("FoliageCardLeaf_A"), new Color(0.74f, 0.80f, 0.66f))
+                : CardMaterial("FoliageCardPine", Tex("FoliageCardPine_A"), new Color(0.95f, 1.0f, 0.92f));
+            float[] trans = name == "Tree_Bush" ? new[] { 0.08f, 0.02f } : new[] { 0.2f, 0.05f, 0.006f };
+            var root = new GameObject(name);
+            var lods = new List<LOD>();
+            for (int l = 0; l < trans.Length; l++)
+            {
+                if (!meshes.TryGetValue($"{name}_LOD{l}", out var mesh)) continue;
+                var go = new GameObject($"{name}_LOD{l}");
+                go.transform.SetParent(root.transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterials = mesh.subMeshCount >= 2 ? new[] { Mats[Slot.Bark], foliage } : new[] { foliage };
+                mr.shadowCastingMode = l == 2 ? ShadowCastingMode.Off : ShadowCastingMode.On;
+                mr.receiveGI = ReceiveGI.LightProbes;
+                lods.Add(new LOD(trans[l], new Renderer[] { mr }));
+            }
+            if (lods.Count == 0) { UnityEngine.Object.DestroyImmediate(root); return false; }
+            var g = root.AddComponent<LODGroup>();
+            g.SetLODs(lods.ToArray());
+            g.fadeMode = LODFadeMode.None;
+            g.RecalculateBounds();
+            PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabDir}/Trees/{name}.prefab");
+            UnityEngine.Object.DestroyImmediate(root);
+            return true;
         }
 
         // ================================================================== architecture prefabs
@@ -269,6 +356,7 @@ namespace Hogwarts.EditorTools
                     case "wall": MakeLodPrefab("Castle_" + id, PrefabDir + "/Castle", l => ArchKit.CurtainWall(b, l, Vector3.zero), BuildingLods, true); break;
                 }
             }
+            for (int k = 0; k < 4; k++) { int seed = k; MakeLodPrefab("Rock_" + k, PrefabDir + "/Grounds", l => NatureKit.Rock(seed, l), SmallLods, true, 1); }
             foreach (var o in Layout.A("sites"))
             {
                 var s = (D)o; string id = s.S("id");
@@ -361,6 +449,20 @@ namespace Hogwarts.EditorTools
             }
             td.SetTreeInstances(trees.ToArray(), true);
 
+            // ground-cover grass: instanced mesh tufts wherever the splat is mostly meadow grass
+            var tuftMat = MakeLit("GrassBlades", Tex("GrassBlade_A"), null, Color.white, 0.18f, 0, false);
+            tuftMat.SetFloat("_Cull", 0); tuftMat.SetFloat("_ReceiveShadows", 1);
+            tuftMat.doubleSidedGI = true;
+            var tuftMeshes = new List<Mesh>();
+            for (int k = 0; k < 2; k++)
+            {
+                var tuftMesh = NatureKit.GrassTuft(11 + k * 7);
+                string tp = $"{MeshDir}/GrassTuft{k}.asset";
+                if (File.Exists(tp)) AssetDatabase.DeleteAsset(tp);
+                AssetDatabase.CreateAsset(tuftMesh, tp);
+                tuftMeshes.Add(tuftMesh);
+            }
+
             string tdPath = $"{TerrDir}/Hogwarts_TerrainData.asset";
             if (File.Exists(tdPath)) AssetDatabase.DeleteAsset(tdPath);
             AssetDatabase.CreateAsset(td, tdPath);
@@ -376,19 +478,25 @@ namespace Hogwarts.EditorTools
             tm.enableInstancing = true;
             t.materialTemplate = tm;
             t.drawInstanced = true;
-            t.heightmapPixelError = 6;
-            t.basemapDistance = 350;
-            t.treeDistance = 1600;
+            t.heightmapPixelError = 3;
+            t.basemapDistance = 500;
+            t.treeDistance = 1200;
             t.treeBillboardDistance = 2000;
-            t.treeLODBiasMultiplier = 1f;
-            t.detailObjectDistance = 0;
+            t.treeLODBiasMultiplier = 0.5f; // Ultra uses lodBias 2: keep trees on cheap LODs sooner
+            t.detailObjectDistance = 0; // ground cover is drawn by HogwartsGrass instead
             t.shadowCastingMode = ShadowCastingMode.On;
             t.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
             t.bakeLightProbesForTrees = true;
             t.preserveTreePrototypeLayers = false;
             var so = new SerializedObject(t);
             var sil = so.FindProperty("m_ScaleInLightmap");
-            if (sil != null) { sil.floatValue = 0.12f; so.ApplyModifiedPropertiesWithoutUndo(); }
+            if (sil != null) { sil.floatValue = 0.2f; so.ApplyModifiedPropertiesWithoutUndo(); }
+            // instanced ground-cover grass drawn around each camera (Runtime/HogwartsGrass.cs)
+            var grassGo = new GameObject("GroundCoverGrass");
+            grassGo.transform.SetParent(parent, false);
+            var grass = grassGo.AddComponent<Hogwarts.HogwartsGrass>();
+            grass.terrain = t; grass.meshes = tuftMeshes.ToArray(); grass.material = tuftMat; grass.density = 4f;
+
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic);
             return t;
         }
@@ -449,6 +557,82 @@ namespace Hogwarts.EditorTools
                 var go = Place($"{PrefabDir}/Grounds/Site_{s.S("id")}.prefab", grounds, new Vector3(x, y, z), s.F("rot"));
                 if (type == "overlook") AddMapBoard(go.transform);
             }
+            PlaceRocks(env, terrain);
+        }
+
+        /// <summary>Rock crags around the castle plateau (so the castle sits on a cliff, not a lawn) plus
+        /// boulders on steep ground and along the lake shore below the castle.</summary>
+        static void PlaceRocks(Transform env, Terrain terrain)
+        {
+            var root = new GameObject("Rocks").transform; root.SetParent(env, false);
+            var rnd = new System.Random(4242);
+            float R() => (float)rnd.NextDouble();
+            var avoid = new List<Vector2>();
+            foreach (var o in Layout.A("bridges")) { var b = (D)o; foreach (var k in new[] { "from", "to" }) { var e = b.A(k); avoid.Add(new Vector2(Convert.ToSingle(e[0]), Convert.ToSingle(e[1]))); } }
+            foreach (var o in Layout.A("sites")) { var st = (D)o; avoid.Add(new Vector2(st.F("x"), st.F("z"))); }
+            bool Blocked(Vector2 p, float r) => avoid.Any(a => (a - p).sqrMagnitude < r * r);
+            int placed = 0;
+            void Put(Vector3 pos, Vector3 scale, float yaw)
+            {
+                var go = Place($"{PrefabDir}/Grounds/Rock_{rnd.Next(4)}.prefab", root, pos, yaw);
+                if (go == null) return;
+                go.transform.localScale = scale;
+                // many copies of 4 meshes: GPU instancing / SRP batcher, not static batching (which would duplicate them)
+                foreach (var tr in go.GetComponentsInChildren<Transform>(true))
+                    GameObjectUtility.SetStaticEditorFlags(tr.gameObject, GameObjectUtility.GetStaticEditorFlags(tr.gameObject) & ~StaticEditorFlags.BatchingStatic);
+                go.transform.rotation = Quaternion.Euler((R() - 0.5f) * 14, yaw, (R() - 0.5f) * 14);
+                placed++;
+            }
+
+            // 1) crags hugging the plateau edge
+            var poly = Layout.A("castlePlateau").Select(J.V2).ToList();
+            Vector2 centroid = Vector2.zero; foreach (var p in poly) centroid += p; centroid /= poly.Count;
+            for (int i = 0; i < poly.Count; i++)
+            {
+                Vector2 a = poly[i], b = poly[(i + 1) % poly.Count];
+                float len = (b - a).magnitude;
+                var dir = (b - a) / len;
+                var outward = new Vector2(dir.y, -dir.x);
+                if (Vector2.Dot(outward, (a + b) / 2 - centroid) < 0) outward = -outward;
+                for (float d = 0; d < len; d += 6f + R() * 4f)
+                {
+                    var p = a + dir * d + outward * (2.5f + R() * 4f);
+                    if (Blocked(p, 22f)) continue;
+                    float gy = terrain.SampleHeight(new Vector3(p.x, 0, p.y));
+                    float drop = CastleY - gy;
+                    if (drop < 3f) continue;                          // no cliff here
+                    // tall fractured blocks whose tops stop just under the castle footing -> a crag face
+                    float sy = Mathf.Min((drop - 0.6f) / 0.5f, 46f) * (0.75f + R() * 0.25f);
+                    float sxz = Mathf.Clamp(sy * (0.5f + R() * 0.35f), 7f, 20f);
+                    Put(new Vector3(p.x, gy - sy * 0.12f, p.y), new Vector3(sxz, sy, sxz * (0.7f + R() * 0.5f)), R() * 360f);
+                    // a lower, wider apron block at the foot
+                    if (R() < 0.6f)
+                    {
+                        var q = p + outward * (sxz * 0.45f) + dir * (R() - 0.5f) * 6f;
+                        float qy = terrain.SampleHeight(new Vector3(q.x, 0, q.y));
+                        float s2 = sxz * (0.5f + R() * 0.3f);
+                        Put(new Vector3(q.x, qy - s2 * 0.15f, q.y), new Vector3(s2 * 1.3f, s2 * 0.7f, s2), R() * 360f);
+                    }
+                }
+            }
+
+            // 2) boulders on steep slopes and on the lake shore within ~700 m of the castle
+            var td = terrain.terrainData; var tp = terrain.transform.position;
+            for (int i = 0; i < 2600 && placed < 420; i++)
+            {
+                var p = new Vector2((R() - 0.5f) * 1400f, (R() - 0.5f) * 1400f - 150f);
+                float u = (p.x - tp.x) / td.size.x, v = (p.y - tp.z) / td.size.z;
+                if (u < 0 || v < 0 || u > 1 || v > 1 || Blocked(p, 14f)) continue;
+                var n = td.GetInterpolatedNormal(u, v);
+                float gy = td.GetInterpolatedHeight(u, v) + tp.y;
+                bool shore = gy > WaterY - 0.5f && gy < WaterY + 2.5f && p.magnitude < 520f;
+                bool steep = n.y < 0.86f && gy > WaterY + 2f;
+                if (!shore && !steep) continue;
+                if (shore && R() > 0.5f) continue;
+                float s0 = steep ? 2.5f + R() * 5f : 1.2f + R() * 2.8f;
+                Put(new Vector3(p.x, gy - s0 * (steep ? 0.32f : 0.15f), p.y), new Vector3(s0, s0 * (0.6f + R() * 0.5f), s0 * (0.7f + R() * 0.6f)), R() * 360f);
+            }
+            Debug.Log("[Hogwarts] rocks placed: " + placed);
         }
 
         static bool Has(this D d, string k) => d.ContainsKey(k);
@@ -519,7 +703,7 @@ namespace Hogwarts.EditorTools
             if (mat == null) { mat = new Material(Shader.Find("Hogwarts/DistantMountains")); AssetDatabase.CreateAsset(mat, p); }
             mat.enableInstancing = true;
             mat.SetFloat("_AmbientBoost", 0.9f);
-            mat.SetColor("_HazeColor", new Color(0.40f, 0.50f, 0.64f));
+            mat.SetColor("_HazeColor", new Color(0.56f, 0.60f, 0.66f));
             mr2.sharedMaterial = mat;
             mr2.shadowCastingMode = ShadowCastingMode.Off;
             mr2.receiveGI = ReceiveGI.LightProbes;
@@ -540,39 +724,34 @@ namespace Hogwarts.EditorTools
             var lighting = new GameObject("Lighting");
             var sunGo = new GameObject("Sun");
             sunGo.transform.SetParent(lighting.transform, false);
-            sunGo.transform.rotation = Quaternion.Euler(31, -28, 0); // low warm sun from the south-south-east: front-lights the castle from the start point
+            sunGo.transform.rotation = HogwartsLook.SunRotation; // golden hour, low in the south-west
             var sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1.0f, 0.88f, 0.70f);
-            sun.intensity = 1.65f;
+            sun.color = HogwartsLook.SunColor;
+            sun.intensity = HogwartsLook.SunIntensity;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.85f;
             sun.lightmapBakeType = LightmapBakeType.Mixed;
             var lsd = sunGo.AddComponent<UniversalAdditionalLightData>();
             RenderSettings.sun = sun;
 
-            // procedural sky matched to the sun
-            string skyPath = $"{MatDir}/M_HogwartsSky.mat";
-            var sky = AssetDatabase.LoadAssetAtPath<Material>(skyPath);
-            if (sky == null) { sky = new Material(Shader.Find("Skybox/Procedural")); AssetDatabase.CreateAsset(sky, skyPath); }
-            sky.SetFloat("_SunDisk", 2);
-            sky.SetFloat("_SunSize", 0.045f);
-            sky.SetFloat("_SunSizeConvergence", 6);
-            sky.SetFloat("_AtmosphereThickness", 0.85f);
-            sky.SetColor("_SkyTint", new Color(0.46f, 0.55f, 0.70f));
-            sky.SetColor("_GroundColor", new Color(0.42f, 0.44f, 0.40f));
-            sky.SetFloat("_Exposure", 1.25f);
-            EditorUtility.SetDirty(sky);
+            // golden-hour sky with sun-lit clouds
+            var sky = HogwartsLook.SkyMaterial();
             RenderSettings.skybox = sky;
             RenderSettings.ambientMode = AmbientMode.Skybox;
-            RenderSettings.ambientIntensity = 1.1f;
+            RenderSettings.ambientIntensity = 1.0f;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
-            RenderSettings.defaultReflectionResolution = 128;
+            RenderSettings.defaultReflectionResolution = 256;
             RenderSettings.reflectionIntensity = 1f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.00036f;
-            RenderSettings.fogColor = new Color(0.70f, 0.76f, 0.84f);
+            // fallback only: in Play mode / builds the scene pipeline's atmosphere pass replaces this
+            RenderSettings.fogDensity = 0.00022f;
+            RenderSettings.fogColor = new Color(0.66f, 0.68f, 0.72f);
+
+            // scene-only render pipeline (HDR, 220 m soft shadows, SSAO, atmosphere)
+            var ov = lighting.AddComponent<Hogwarts.HogwartsPipelineOverride>();
+            ov.pipeline = HogwartsLook.EnsurePipeline();
 
             // baked GI settings (new asset, assigned only to this scene)
             string lsPath = Root + "/Settings/Hogwarts_LightingSettings.lighting";
@@ -582,17 +761,17 @@ namespace Hogwarts.EditorTools
             ls.realtimeGI = false;
             ls.mixedBakeMode = MixedLightingMode.Shadowmask;
             ls.lightmapper = LightingSettings.Lightmapper.ProgressiveGPU;
-            ls.lightmapResolution = 1.2f;
+            ls.lightmapResolution = 2.0f;
             ls.lightmapPadding = 2;
-            ls.lightmapMaxSize = 2048;
-            ls.directSampleCount = 24;
-            ls.indirectSampleCount = 160;
+            ls.lightmapMaxSize = 4096;
+            ls.directSampleCount = 32;
+            ls.indirectSampleCount = 256;
             ls.environmentSampleCount = 160;
-            ls.maxBounces = 2;
+            ls.maxBounces = 3;
             ls.ao = true;
-            ls.aoMaxDistance = 1.5f;
-            ls.lightmapCompression = LightmapCompression.NormalQuality;
-            ls.directionalityMode = LightmapsMode.NonDirectional;
+            ls.aoMaxDistance = 2.5f;
+            ls.lightmapCompression = LightmapCompression.HighQuality;
+            ls.directionalityMode = LightmapsMode.CombinedDirectional; // lets normal maps read under baked light
             ls.filteringMode = LightingSettings.FilterMode.Auto;
             ls.indirectScale = 1.1f;
             EditorUtility.SetDirty(ls);
@@ -604,10 +783,11 @@ namespace Hogwarts.EditorTools
             if (vp == null) { vp = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(vp, vpPath); }
             foreach (var c in vp.components.ToList()) { vp.Remove(c.GetType()); UnityEngine.Object.DestroyImmediate(c, true); }
             var tone = vp.Add<Tonemapping>(true); tone.mode.Override(TonemappingMode.ACES);
-            var bloom = vp.Add<Bloom>(true); bloom.threshold.Override(1.05f); bloom.intensity.Override(0.45f); bloom.scatter.Override(0.62f); bloom.tint.Override(new Color(1f, 0.92f, 0.82f)); bloom.highQualityFiltering.Override(false);
-            var ca = vp.Add<ColorAdjustments>(true); ca.postExposure.Override(0.2f); ca.contrast.Override(12f); ca.saturation.Override(4f);
-            var wb = vp.Add<WhiteBalance>(true); wb.temperature.Override(7f); wb.tint.Override(2f);
-            var smh = vp.Add<ShadowsMidtonesHighlights>(true); smh.shadows.Override(new Vector4(0.95f, 0.98f, 1.06f, 0)); smh.highlights.Override(new Vector4(1.04f, 1.0f, 0.94f, 0));
+            var bloom = vp.Add<Bloom>(true); bloom.threshold.Override(1.0f); bloom.intensity.Override(0.55f); bloom.scatter.Override(0.72f); bloom.tint.Override(new Color(1f, 0.86f, 0.70f)); bloom.highQualityFiltering.Override(false);
+            var ca = vp.Add<ColorAdjustments>(true); ca.postExposure.Override(0.35f); ca.contrast.Override(18f); ca.saturation.Override(6f);
+            var wb = vp.Add<WhiteBalance>(true); wb.temperature.Override(9f); wb.tint.Override(2f);
+            var st = vp.Add<SplitToning>(true); st.shadows.Override(new Color(0.42f, 0.50f, 0.60f)); st.highlights.Override(new Color(0.78f, 0.62f, 0.44f)); st.balance.Override(-15f);
+            var smh = vp.Add<ShadowsMidtonesHighlights>(true); smh.shadows.Override(new Vector4(0.95f, 0.98f, 1.06f, -0.03f)); smh.highlights.Override(new Vector4(1.05f, 1.0f, 0.93f, 0));
             foreach (var c in vp.components) AssetDatabase.AddObjectToAsset(c, vp);
             EditorUtility.SetDirty(vp);
             var volGo = new GameObject("GlobalVolume_PostProcess");
@@ -622,10 +802,23 @@ namespace Hogwarts.EditorTools
             var rp = rpGo.AddComponent<ReflectionProbe>();
             rp.mode = ReflectionProbeMode.Baked;
             rp.size = new Vector3(700, 220, 700);
-            rp.resolution = 128;
+            rp.resolution = 256;
             rp.boxProjection = false;
             rp.hdr = true;
             rp.importance = 1;
+
+            // second probe low over the Black Lake so the water reflects the castle, cliffs and sky correctly
+            var lpGo = new GameObject("ReflectionProbe_BlackLake");
+            lpGo.transform.SetParent(lighting.transform, false);
+            lpGo.transform.position = new Vector3(-150, WaterY + 6, -420);
+            var lp = lpGo.AddComponent<ReflectionProbe>();
+            lp.mode = ReflectionProbeMode.Baked;
+            lp.size = new Vector3(900, 160, 700);
+            lp.resolution = 256;
+            lp.boxProjection = false;
+            lp.hdr = true;
+            lp.importance = 2;
+            lp.farClipPlane = 6000;
             return lighting;
         }
 

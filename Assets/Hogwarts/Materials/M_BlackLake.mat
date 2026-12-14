@@ -29,15 +29,19 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _NormalScale: 0.35
-    - _ReflectionStrength: 0.95
+    - _FoamWidth: 0.9
+    - _NormalScale: 0.4
+    - _ReflectionStrength: 1
+    - _ShallowDepth: 5
     - _Smoothness: 0.93
     - _Speed: 0.6
     - _SunGlint: 3.5
     - _Tiling1: 18
     - _Tiling2: 7
     m_Colors:
-    - _DeepColor: {r: 0.03, g: 0.11999995, b: 0.17999998, a: 1}
-    - _ShallowColor: {r: 0.11999995, g: 0.29999998, b: 0.35999998, a: 1}
+    - _DeepColor: {r: 0.035, g: 0.085, b: 0.095, a: 1}
+    - _FoamColor: {r: 0.86, g: 0.86, b: 0.82, a: 1}
+    - _ShallowColor: {r: 0.13, g: 0.21, b: 0.22, a: 1}
+    - _ShoreColor: {r: 0.24, g: 0.26, b: 0.19, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

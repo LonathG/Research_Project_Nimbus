@@ -89,6 +89,133 @@ namespace Hogwarts.EditorTools
         }
 
         /// <summary>Distant mountain ring beyond the terrain, vertex coloured (rock → snow).</summary>
+        /// <summary>Ground-cover tuft for terrain detail instancing: 9 bent, tapering blades (~50 tris).
+        /// Normals point up so blades shade like the ground they grow from; the material renders both faces.</summary>
+        public static Mesh GrassTuft(int seed)
+        {
+            var rnd = new System.Random(seed);
+            float R() => (float)rnd.NextDouble();
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+            const int segs = 3;
+            for (int b = 0; b < 11; b++)
+            {
+                float ang = R() * Mathf.PI * 2, rad = R() * 0.22f;
+                var root = new Vector3(Mathf.Cos(ang) * rad, 0, Mathf.Sin(ang) * rad);
+                float face = R() * Mathf.PI * 2;
+                var side = new Vector3(Mathf.Cos(face), 0, Mathf.Sin(face));
+                var lean = new Vector3(-side.z, 0, side.x) * (0.12f + R() * 0.28f);
+                float hgt = 0.16f + R() * 0.26f, wid = 0.028f + R() * 0.02f;
+                int start = v.Count;
+                for (int k = 0; k <= segs; k++)
+                {
+                    float f = k / (float)segs;
+                    var c = root + Vector3.up * hgt * f + lean * f * f;
+                    float w = wid * (1 - f * 0.92f);
+                    v.Add(c - side * w); uv.Add(new Vector2(0.2f + b * 0.07f, f));
+                    v.Add(c + side * w); uv.Add(new Vector2(0.24f + b * 0.07f, f));
+                }
+                for (int k = 0; k < segs; k++)
+                {
+                    int i0 = start + k * 2;
+                    t.Add(i0); t.Add(i0 + 2); t.Add(i0 + 1);
+                    t.Add(i0 + 1); t.Add(i0 + 2); t.Add(i0 + 3);
+                }
+            }
+            var mesh = new Mesh { name = "GrassTuft" + seed };
+            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(t, 0);
+            var nrm = new Vector3[v.Count]; for (int i = 0; i < nrm.Length; i++) nrm[i] = Vector3.up;
+            mesh.normals = nrm;
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        static float P3(Vector3 p) => (Mathf.PerlinNoise(p.x, p.y) + Mathf.PerlinNoise(p.y + 31.7f, p.z) + Mathf.PerlinNoise(p.z + 7.3f, p.x + 13.1f)) / 1.5f - 1f;
+
+        /// <summary>Weathered boulder / crag block: subdivided icosphere displaced by ridged noise with flattened
+        /// strata, so it reads as layered rock. Same shape at every LOD (only subdivision changes). Unit-ish size,
+        /// scaled at placement. Box-projected UVs in object metres.</summary>
+        public static MB Rock(int seed, int lod)
+        {
+            int sub = lod == 0 ? 3 : lod == 1 ? 2 : 1;
+            float t = (1 + Mathf.Sqrt(5)) / 2;
+            var verts = new List<Vector3> { new Vector3(-1, t, 0), new Vector3(1, t, 0), new Vector3(-1, -t, 0), new Vector3(1, -t, 0),
+                new Vector3(0, -1, t), new Vector3(0, 1, t), new Vector3(0, -1, -t), new Vector3(0, 1, -t),
+                new Vector3(t, 0, -1), new Vector3(t, 0, 1), new Vector3(-t, 0, -1), new Vector3(-t, 0, 1) };
+            for (int i = 0; i < verts.Count; i++) verts[i] = verts[i].normalized;
+            var faces = new List<int> { 0,11,5, 0,5,1, 0,1,7, 0,7,10, 0,10,11, 1,5,9, 5,11,4, 11,10,2, 10,7,6, 7,1,8,
+                3,9,4, 3,4,2, 3,2,6, 3,6,8, 3,8,9, 4,9,5, 2,4,11, 6,2,10, 8,6,7, 9,8,1 };
+            for (int s = 0; s < sub; s++)
+            {
+                var cache = new Dictionary<long, int>();
+                int Mid(int a, int b)
+                {
+                    long k = a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
+                    if (cache.TryGetValue(k, out int m)) return m;
+                    verts.Add(((verts[a] + verts[b]) * 0.5f).normalized);
+                    return cache[k] = verts.Count - 1;
+                }
+                var nf = new List<int>(faces.Count * 4);
+                for (int f = 0; f < faces.Count; f += 3)
+                {
+                    int a = faces[f], b = faces[f + 1], c = faces[f + 2];
+                    int ab = Mid(a, b), bc = Mid(b, c), ca = Mid(c, a);
+                    nf.AddRange(new[] { a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca });
+                }
+                faces = nf;
+            }
+            var off = new Vector3(seed * 3.17f, seed * 1.73f, seed * 5.11f);
+            // a few random cutting planes give flat, chiselled faces (fractured rock rather than a pebble)
+            var prnd = new System.Random(seed * 7919 + 1);
+            var cuts = new List<Vector4>();
+            for (int c = 0; c < 9; c++)
+            {
+                var cn = new Vector3((float)prnd.NextDouble() - 0.5f, ((float)prnd.NextDouble() - 0.5f) * 0.6f, (float)prnd.NextDouble() - 0.5f).normalized;
+                cuts.Add(new Vector4(cn.x, cn.y, cn.z, 0.62f + (float)prnd.NextDouble() * 0.22f));
+            }
+            var pos = new List<Vector3>(verts.Count);
+            foreach (var d in verts)
+            {
+                float ridge = 1 - Mathf.Abs(P3(d * 1.3f + off));
+                float r = 0.85f + ridge * ridge * 0.3f + P3(d * 3.4f + off * 1.7f) * 0.08f + P3(d * 9f + off) * 0.03f;
+                var p = d * r;
+                foreach (var c in cuts)
+                {
+                    var cn = new Vector3(c.x, c.y, c.z);
+                    float k = Vector3.Dot(p, cn) - c.w;
+                    if (k > 0) p -= cn * k * 0.92f;
+                }
+                float strata = Mathf.Round(p.y * 7f) / 7f;               // stepped horizontal bedding
+                p.y = Mathf.Lerp(p.y, strata, 0.35f);
+                if (p.y < -0.3f) p.y = -0.3f + (p.y + 0.3f) * 0.3f;      // flattened base that sits into the ground
+                pos.Add(p);
+            }
+            // faceted shading: split vertices per face so the chiselled planes read crisply
+            var fpos = new List<Vector3>(faces.Count); var fnrm = new List<Vector3>(faces.Count); var fuv = new List<Vector2>(faces.Count); var fidx = new List<int>(faces.Count);
+            for (int f = 0; f < faces.Count; f += 3)
+            {
+                Vector3 a = pos[faces[f]], b = pos[faces[f + 1]], c = pos[faces[f + 2]];
+                var fn = Vector3.Cross(b - a, c - a);
+                if (Vector3.Dot(fn, a + b + c) < 0) { var tmp = b; b = c; c = tmp; fn = -fn; }
+                fn.Normalize();
+                // soften: blend the face normal with the radial direction a little so lighting isn't too blocky at LOD0
+                foreach (var q in new[] { a, b, c })
+                {
+                    var n = Vector3.Lerp(fn, q.normalized, lod == 0 ? 0.25f : 0.15f).normalized;
+                    var pm = q * 4f;
+                    float ax = Mathf.Abs(fn.x), ay = Mathf.Abs(fn.y), az = Mathf.Abs(fn.z);
+                    fuv.Add(ay > ax && ay > az ? new Vector2(pm.x, pm.z) : ax > az ? new Vector2(pm.z, pm.y) : new Vector2(pm.x, pm.y));
+                    fpos.Add(q); fnrm.Add(n); fidx.Add(fidx.Count);
+                }
+            }
+            pos = fpos; faces = fidx;
+            var nrm = fnrm;
+            var uvs = fuv;
+            var mb = new MB();
+            mb.Raw(Slot.Rock, pos, nrm, uvs, faces);
+            return mb;
+        }
+
         public static Mesh MountainRing()
         {
             int rings = 26, segs = 160;

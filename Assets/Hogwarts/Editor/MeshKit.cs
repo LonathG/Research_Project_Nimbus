@@ -365,6 +365,15 @@ namespace Hogwarts.EditorTools
             }
         }
 
+        /// <summary>Appends an indexed, smooth-shaded triangle list (positions/normals go through the current transform).</summary>
+        public void Raw(Slot s, IList<Vector3> verts, IList<Vector3> norms, IList<Vector2> uvs, IList<int> idx)
+        {
+            int off = v.Count;
+            for (int i = 0; i < verts.Count; i++) { v.Add(P(verts[i])); n.Add(N(norms[i])); uv.Add(uvs[i]); }
+            var t = T(s);
+            foreach (var i in idx) t.Add(i + off);
+        }
+
         public void Append(MB other)
         {
             int off = v.Count;

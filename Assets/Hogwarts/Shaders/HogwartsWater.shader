@@ -1,5 +1,6 @@
-// Cheap opaque lake shader for VR (URP). No depth/opaque texture reads, no transparency:
-// two scrolling normal maps, Fresnel-weighted environment reflection, sun glint, fog.
+// Lake shader for VR (URP). Opaque output (no blending, writes depth) but drawn just after the opaque pass so it can
+// read the camera depth texture: depth-tinted shallows and animated shore foam. Two scrolling normal maps,
+// Fresnel-weighted probe reflection, sun glint, fog. Without a depth texture it falls back to the deep colour.
 // Single-pass instanced stereo compatible.
 Shader "Hogwarts/Water"
 {
@@ -15,10 +16,15 @@ Shader "Hogwarts/Water"
         _ReflectionStrength ("Reflection Strength", Range(0, 1.5)) = 0.95
         _Smoothness ("Smoothness", Range(0, 1)) = 0.93
         _SunGlint ("Sun Glint", Float) = 3.5
+        _ShoreColor ("Shallows Colour", Color) = (0.22, 0.25, 0.19, 1)
+        _ShallowDepth ("Shallows Depth (m)", Float) = 5
+        _FoamColor ("Foam Colour", Color) = (0.86, 0.86, 0.82, 1)
+        _FoamWidth ("Foam Width (m)", Float) = 0.9
     }
     SubShader
     {
-        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
+        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Transparent-100" }
+        ZWrite On Blend Off
         LOD 200
 
         Pass
@@ -33,6 +39,7 @@ Shader "Hogwarts/Water"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
             TEXTURE2D(_NormalMap); SAMPLER(sampler_NormalMap);
             CBUFFER_START(UnityPerMaterial)
@@ -45,6 +52,10 @@ Shader "Hogwarts/Water"
                 half _ReflectionStrength;
                 half _Smoothness;
                 half _SunGlint;
+                half4 _ShoreColor;
+                float _ShallowDepth;
+                half4 _FoamColor;
+                float _FoamWidth;
             CBUFFER_END
 
             struct Attributes
@@ -57,6 +68,7 @@ Shader "Hogwarts/Water"
                 float4 positionCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
                 half fogFactor : TEXCOORD1;
+                float eyeDepth : TEXCOORD2;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -71,6 +83,7 @@ Shader "Hogwarts/Water"
                 o.positionCS = p.positionCS;
                 o.positionWS = p.positionWS;
                 o.fogFactor = ComputeFogFactor(p.positionCS.z);
+                o.eyeDepth = -p.positionVS.z;
                 return o;
             }
 
@@ -95,9 +108,21 @@ Shader "Hogwarts/Water"
 
                 Light mainLight = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 half3 body = lerp(_DeepColor.rgb, _ShallowColor.rgb, pow(1.0 - NdotV, 2.0));
+                // water thickness along the view ray from the depth texture -> shallows tint + shore foam
+                float2 suv = GetNormalizedScreenSpaceUV(i.positionCS);
+                float rawD = SampleSceneDepth(suv);
+                float sceneEye = LinearEyeDepth(rawD, _ZBufferParams);
+                float thick = max(0, sceneEye - i.eyeDepth) * max(0.15, viewDirWS.y);   // ~vertical depth
+                #if UNITY_REVERSED_Z
+                    if (rawD <= 1e-6) thick = 1e4;
+                #endif
+                body = lerp(_ShoreColor.rgb, body, saturate(thick / _ShallowDepth));
+                half foamNoise = SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, uv2 * 2.3).r;
+                half foam = saturate(1 - thick / _FoamWidth) * smoothstep(0.35, 0.65, foamNoise + 0.25 * sin(_Time.y * 1.3 + thick * 9));
                 half diffuse = saturate(dot(n, mainLight.direction)) * 0.35 + 0.65;
                 half3 col = body * (mainLight.color * diffuse * 0.6 + SampleSH(n) * 0.8);
-                col = lerp(col, env * _ReflectionStrength, saturate(fresnel));
+                col = lerp(col, env * _ReflectionStrength, saturate(fresnel) * (1 - foam));
+                col = lerp(col, _FoamColor.rgb * (mainLight.color * 0.55 + SampleSH(half3(0, 1, 0))), foam);
 
                 half3 h = normalize(mainLight.direction + viewDirWS);
                 half spec = pow(saturate(dot(n, h)), 380.0) * _SunGlint + pow(saturate(dot(n, h)), 60.0) * 0.12;
