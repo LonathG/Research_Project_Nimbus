@@ -468,6 +468,10 @@ namespace Hogwarts.EditorTools
             string tdPath = $"{TerrDir}/Hogwarts_TerrainData.asset";
             if (File.Exists(tdPath)) AssetDatabase.DeleteAsset(tdPath);
             AssetDatabase.CreateAsset(td, tdPath);
+            // splat maps written before the asset existed are not saved with it: write them again now it is an asset
+            td.SetAlphamaps(0, 0, a);
+            foreach (var at in td.alphamapTextures) if (at && !AssetDatabase.Contains(at)) AssetDatabase.AddObjectToAsset(at, td);
+            EditorUtility.SetDirty(td); AssetDatabase.SaveAssets();
 
             var go = Terrain.CreateTerrainGameObject(td);
             go.name = "Terrain";
@@ -541,7 +545,7 @@ namespace Hogwarts.EditorTools
             foreach (var o in Layout.A("castle"))
             {
                 var b = (D)o; string id = b.S("id");
-                var pos = b.S("type") == "wall" ? new Vector3(0, CastleY, 0) : new Vector3(b.F("x"), CastleY, b.F("z"));
+                var pos = b.S("type") == "wall" ? new Vector3(0, CastleY, 0) : new Vector3(b.F("x"), b.Has("y") ? b.F("y") : CastleY, b.F("z"));
                 var go = Place($"{PrefabDir}/Castle/Castle_{id}.prefab", castle, pos, 0);
             }
             foreach (var o in Layout.A("bridges"))
@@ -577,7 +581,7 @@ namespace Hogwarts.EditorTools
                 return m;
             }
             // lip on the plateau edge, falling outward in an arc to the water / ground below
-            float x0 = 62f, lipZ = -131f, lipY = CastleY - 4f;
+            float x0 = -92f, lipZ = -131f, lipY = CastleY - 4f;   // beside the boathouse, as in the reference
             float baseY = Mathf.Max(WaterY, terrain.SampleHeight(new Vector3(x0, 0, lipZ - 12f)) + terrain.transform.position.y);
             var verts = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
             int rows = 24; float w = 5.5f;
@@ -667,6 +671,44 @@ namespace Hogwarts.EditorTools
             return n > 0;
         }
 
+        /// <summary>Islets (rock pile with a single pine) and a stand of dark firs on the south-shore point,
+        /// framing the wide view across the lake.</summary>
+        static void PlaceLakeFeatures(Transform env, Terrain terrain, System.Random rnd)
+        {
+            var root = new GameObject("LakeFeatures").transform; root.SetParent(env, false);
+            float R() => (float)rnd.NextDouble();
+            float G(float x, float z) => terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y;
+            GameObject Put(string path, Vector3 p, float yaw, float sc)
+            {
+                var go = Place(path, root, p, yaw); if (go == null) return null;
+                go.transform.localScale = Vector3.one * sc;
+                foreach (var tr in go.GetComponentsInChildren<Transform>(true))
+                    GameObjectUtility.SetStaticEditorFlags(tr.gameObject, GameObjectUtility.GetStaticEditorFlags(tr.gameObject) & ~StaticEditorFlags.BatchingStatic);
+                return go;
+            }
+            if (Layout.ContainsKey("islets"))
+                foreach (var o in Layout.A("islets"))
+                {
+                    var il = (D)o; float x = il.F("x"), z = il.F("z"), r = il.F("r");
+                    for (int i = 0; i < 9; i++)
+                    {
+                        float a = R() * Mathf.PI * 2, d = r * (0.25f + R() * 0.75f);
+                        float px = x + Mathf.Cos(a) * d, pz = z + Mathf.Sin(a) * d;
+                        float s = 2.2f + R() * 3.2f;
+                        var go = Put($"{PrefabDir}/Grounds/Rock_{rnd.Next(4)}.prefab", new Vector3(px, Mathf.Max(G(px, pz), WaterY - 1.5f) - s * 0.25f, pz), R() * 360, 1);
+                        if (go) { go.transform.localScale = new Vector3(s, s * (0.6f + R() * 0.5f), s); go.transform.rotation = Quaternion.Euler((R() - .5f) * 20, R() * 360, (R() - .5f) * 20); }
+                    }
+                    Put($"{PrefabDir}/Trees/Tree_Pine.prefab", new Vector3(x + 1, G(x + 1, z) - 0.3f, z), R() * 360, 1.25f);
+                }
+            // dark firs on the south-shore point (left foreground of the wide lake view)
+            for (int i = 0; i < 26; i++)
+            {
+                float px = -128 + R() * 44, pz = -585 + R() * 105;
+                float g = G(px, pz); if (g < WaterY + 0.8f) continue;
+                Put($"{PrefabDir}/Trees/{(R() < 0.7f ? "Tree_Fir" : "Tree_Pine")}.prefab", new Vector3(px, g - 0.2f, pz), R() * 360, 0.9f + R() * 0.5f);
+            }
+        }
+
         /// <summary>Rock crags around the castle plateau (so the castle sits on a cliff, not a lawn) plus
         /// boulders on steep ground and along the lake shore below the castle.</summary>
         static void PlaceRocks(Transform env, Terrain terrain)
@@ -693,6 +735,7 @@ namespace Hogwarts.EditorTools
 
             // 0) the Blender-modelled cliff wall (HogwartsTools/blender_cliffs.py) replaces the crag blocks
             bool cliff = PlaceCliff(env);
+            PlaceLakeFeatures(env, terrain, rnd);
             // 1) crags hugging the plateau edge
             var poly = Layout.A("castlePlateau").Select(J.V2).ToList();
             Vector2 centroid = Vector2.zero; foreach (var p in poly) centroid += p; centroid /= poly.Count;

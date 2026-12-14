@@ -44,7 +44,7 @@ Material:
     - _HorizonColor: {r: 0.66, g: 0.72, b: 0.78, a: 1}
     - _SkyTint: {r: 0.46, g: 0.55, b: 0.7, a: 1}
     - _SunColor: {r: 1, g: 0.78, b: 0.52, a: 1}
-    - _SunDir: {r: -0.5998821, g: 0.22495106, b: -0.7678141, a: 0}
+    - _SunDir: {r: -0.9191581, g: 0.2079117, b: -0.33454618, a: 0}
     - _SunHorizonColor: {r: 1, g: 0.8, b: 0.52, a: 1}
     - _ZenithColor: {r: 0.2, g: 0.36, b: 0.62, a: 1}
   m_BuildTextureStacks: []

@@ -37,6 +37,8 @@ def chaikin(pts, it=3):
 
 for key in ("lake", "forest", "castlePlateau"):
     L[key] = chaikin(L[key], 3 if key != "castlePlateau" else 2)
+for _lg in L.get("ledges", []):
+    _lg["points"] = chaikin(_lg["points"], 2)
 W = L["world"]
 SIZE = W["size"]; HALF = SIZE / 2
 HN = W["heightRes"]; SN = W["splatRes"]
@@ -107,6 +109,12 @@ def paths_dist(paths, n, cell):
     return best
 
 # ---------------------------------------------------------------- heightmap
+def mesa_d(ms, X, Z):
+    """Normalised distance from a mesa centre, with a ragged, buttressed outline (not a round cake)."""
+    dx, dz = (X - ms["x"]) / ms["r"], (Z - ms["z"]) / (ms["r"] * 0.72)
+    return np.hypot(dx, dz) + fbm(X, Z, 120, 3, 141) * 0.35 + fbm(X, Z, 32, 2, 142) * 0.12
+
+
 def build_heights():
     X, Z = grid(HN)
     cell = SIZE / (HN - 1)
@@ -120,6 +128,18 @@ def build_heights():
     for hl in L["hills"]:
         d2 = ((X - hl["x"]) ** 2 + (Z - hl["z"]) ** 2) / (hl["r"] ** 2)
         h += hl["h"] * np.exp(-d2 * 2.2)
+    # tall rocky peaks (ridged, so the slopes read as rock)
+    for pk in L.get("peaks", []):
+        d2 = ((X - pk["x"]) ** 2 + (Z - pk["z"]) ** 2) / (pk["r"] ** 2)
+        g = np.exp(-d2 * 2.0)
+        h += pk["h"] * g * (0.7 + 0.6 * ridged(X, Z, 90, 4, 131)) + g * ridged(X, Z, 35, 3, 137) * 25
+    # flat-topped mesas with layered, stepped flanks
+    for ms in L.get("mesas", []):
+        d = mesa_d(ms, X, Z)
+        p = np.clip((1.05 - d) / 0.35, 0, 1)                     # 0 outside, 1 on the top
+        steps = np.floor(p * 5 + fbm(X, Z, 25, 2, 143) * 0.3) / 5
+        prof = np.clip(steps * 0.8 + p * 0.2, 0, 1) ** 0.8
+        h = np.maximum(h, ms["h"] * prof + fbm(X, Z, 20, 2, 147) * 2 * prof)
     # micro detail
     h += fbm(X, Z, 35, 3, 71) * 0.9
     # flats
@@ -137,13 +157,39 @@ def build_heights():
     lake_h = WATER - 1.0 - (depth ** 0.7) * 15 + fbm(X, Z, 60, 2, 81) * 0.8
     bank = (WATER + 0.9 + sdl * 0.04) * (1 - smoothstep(0, 75, sdl)) + h * smoothstep(0, 75, sdl)
     h = np.where(sdl < 0, np.minimum(lake_h, WATER - 0.6), bank)
+    for il in L.get("islets", []):
+        d = np.hypot(X - il["x"], Z - il["z"]) / il["r"] + fbm(X, Z, 6, 2, 151) * 0.25
+        bump = WATER - 2 + (il["h"] + 2) * np.clip(1 - d, 0, 1) ** 0.6 + fbm(X, Z, 3, 2, 153) * 0.8 * (d < 1)
+        h = np.where(d < 1.4, np.maximum(h, bump), h)
     # ravine
     rv = L["ravine"]
     dr = polyline_dist(rv["points"], HN, cell)
     carve = rv["bottom"] + np.maximum(dr - 5, 0) ** 1.35 * 0.85 + fbm(X, Z, 40, 2, 91) * 1.5
     h = np.minimum(h, carve)
-    # castle plateau with rocky cliff falloff
-    cm = poly_mask(L["castlePlateau"], HN)
+    # castle plateau with rocky cliff falloff, then the lower rock ledges (east wing)
+    for pts, top in [(L["castlePlateau"], CASTLE)] + [(lg["points"], lg["h"]) for lg in L.get("ledges", [])]:
+        h = apply_plateau(h, pts, top, X, Z, cell)
+    sdc = signed_dist(plateau_mask(HN), cell)
+    # bridge landings: keep ground under bridge ends close to deck heights
+    for b in L["bridges"]:
+        if b["type"] == "stairs" or b.get("noLanding"):
+            continue
+        for end in (b["to"],):
+            d = np.hypot(X - end[0], Z - end[1])
+            ww = 1 - smoothstep(10, 40, d)
+            h = h * (1 - ww) + (end[2] - 0.4) * ww
+    return np.clip(h, 0, W["maxHeight"] - 1).astype(np.float32), sdl, dr, sdc
+
+
+def plateau_mask(n):
+    m = poly_mask(L["castlePlateau"], n)
+    for lg in L.get("ledges", []):
+        m |= poly_mask(lg["points"], n)
+    return m
+
+
+def apply_plateau(h, pts, top, X, Z, cell):
+    cm = poly_mask(pts, HN)
     sdc = signed_dist(cm, cell)
     # steep, ledged rock faces (reads as a crag the castle grows out of) instead of a grassy mound
     rock = fbm(X, Z, 18, 3, 101)
@@ -154,17 +200,9 @@ def build_heights():
     ledges = np.floor(t * 4 + jag * 0.8) / 4            # 3-4 stepped ledges down the face
     t = np.where(t >= 1, 1.0, np.clip(t * 0.55 + ledges * 0.45, 0, 1))   # ledges only inside the band
     w = 1 - t ** 0.6
-    h = h * (1 - w) + (CASTLE - 0.3) * w + (w * (1 - w) * 4) * (rock * 4 + jag * 2)
-    h = np.where(sdc < -1.5, CASTLE - 0.3, h)
-    # bridge landings: keep ground under bridge ends close to deck heights
-    for b in L["bridges"]:
-        if b["type"] == "stairs":
-            continue
-        for end in (b["to"],):
-            d = np.hypot(X - end[0], Z - end[1])
-            ww = 1 - smoothstep(10, 40, d)
-            h = h * (1 - ww) + (end[2] - 0.4) * ww
-    return np.clip(h, 0, W["maxHeight"] - 1).astype(np.float32), sdl, dr, sdc
+    h = h * (1 - w) + (top - 0.3) * w + (w * (1 - w) * 4) * (rock * 4 + jag * 2)
+    h = np.where(sdc < -1.5, top - 0.3, h)
+    return h
 
 # ---------------------------------------------------------------- splat
 def build_splat(H, X, Z):
@@ -176,12 +214,18 @@ def build_splat(H, X, Z):
     forest = poly_mask(L["forest"], SN)
     sdf = signed_dist(forest, cell)
     pd = paths_dist(L["paths"], SN, cell)
-    cm = poly_mask(L["castlePlateau"], SN)
-    sdc = signed_dist(cm, cell)
+    sdc = signed_dist(plateau_mask(SN), cell)
     n1 = fbm(X, Z, 70, 3, 201)
     n2 = fbm(X, Z, 25, 2, 211)
 
     rock = smoothstep(24, 36, slope + n2 * 6) + smoothstep(250, 330, H + n1 * 40)
+    # bare layered rock on mesa flanks and on the tall peak
+    for ms in L.get("mesas", []):
+        d = mesa_d(ms, X, Z)
+        rock = np.maximum(rock, smoothstep(0.66, 0.74, d) * (1 - smoothstep(1.04, 1.12, d)))
+    for pk in L.get("peaks", []):
+        g = np.exp(-((X - pk["x"]) ** 2 + (Z - pk["z"]) ** 2) / (pk["r"] ** 2) * 2.0)
+        rock = np.maximum(rock, smoothstep(0.1, 0.3, g + n1 * 0.12))
     rock = np.clip(rock, 0, 1)
     sand = (1 - smoothstep(1.5, 7 + n2 * 3, sdl)) * (1 - smoothstep(25, 30, slope))
     path = 1 - smoothstep(-0.8, 1.2 + n2 * 0.6, pd)

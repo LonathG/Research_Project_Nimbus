@@ -72,8 +72,8 @@ def chaikin(pts, it):
     return pts
 
 
-def cliff_path():
-    poly = [Vector((p[0], p[1])) for p in chaikin(L["castlePlateau"], 2)]
+def cliff_path(outline, top_y):
+    poly = [Vector((p[0], p[1])) for p in chaikin(outline, 2)]
     # walk the outline from the west side, round the south-west corner, along the south edge and up the
     # south-east corner: every edge whose outward side drops more than 6 m below the castle
     c = sum(poly, Vector((0, 0))) / len(poly)
@@ -89,10 +89,10 @@ def cliff_path():
             if out.dot((a + b) / 2 - c) < 0:
                 out = -out
             q = p + out * 10
-            drop = CASTLE_Y - ground(q.x, q.y)
+            drop = top_y - ground(q.x, q.y)
             pts.append((p, out, drop))
     # keep the longest contiguous run with a real drop (cliff), wrapping around the outline
-    good = [d > 6 for _, _, d in pts]
+    good = [d > (6 if top_y >= CASTLE_Y else 3) for _, _, d in pts]
     best, cur, start, bstart = 0, 0, 0, 0
     for i in range(len(pts) * 2):
         if good[i % len(pts)]:
@@ -104,6 +104,8 @@ def cliff_path():
         else:
             cur = 0
     best = min(best, len(pts))
+    if best == 0:
+        return []
     run = [pts[(bstart + i) % len(pts)] for i in range(best)]
     # resample by arc length with smoothed outward normals
     out_pts = [run[0]]
@@ -127,7 +129,7 @@ def profile(s, y, top, bottom):
     return base + strata + buttress + crack + lip
 
 
-def build_chunks(path, lod_steps=(0.8, 0.6)):
+def build_chunks(path, top_y, lod_steps=(0.8, 0.6)):
     ds, dy = lod_steps
     # arc lengths
     s_acc = [0.0]
@@ -136,7 +138,7 @@ def build_chunks(path, lod_steps=(0.8, 0.6)):
     total = s_acc[-1]
     nchunks = max(1, int(round(total / CHUNK)))
     chunks = []
-    top = CASTLE_Y + 0.4
+    top = top_y + 0.4
 
     def sample(s):
         # position and smoothed outward normal at arc length s
@@ -257,8 +259,14 @@ def build():
     for o in list(coll.objects):
         bpy.data.objects.remove(o)
     mat = bpy.data.materials.get("Rock") or bpy.data.materials.new("Rock")
-    path = cliff_path()
-    chunks = build_chunks(path)
+    outlines = [(L["castlePlateau"], CASTLE_Y)] + [(lg["points"], lg["h"]) for lg in L.get("ledges", [])]
+    chunks, path = [], []
+    for outline, top_y in outlines:
+        pth = cliff_path(outline, top_y)
+        if len(pth) < 20:
+            continue
+        path += pth
+        chunks += build_chunks(pth, top_y)
     objs, report = [], []
     for i, (v, f, uv) in enumerate(chunks):
         for lod in range(3):

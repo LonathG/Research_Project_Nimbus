@@ -45,11 +45,14 @@ Shader "Hogwarts/Atmosphere"
             // optical depth of rho(y) = a * exp(-(y - base) / falloff) along a ray from camera height y0
             float OpticalDepth(float a, float falloff, float base, float y0, float dirY, float len)
             {
+                // written as a difference of two bounded exponentials: the old start * (1 - exp(-k)) form overflowed
+                // (0 * inf = NaN, white) for a high camera looking down through a thin layer
                 float b = 1.0 / falloff;
-                float start = a * exp(-b * max(y0 - base, -falloff * 2.0)); // clamp: no runaway density below the base
-                float k = b * dirY * len;
-                float integral = abs(k) > 1e-3 ? (1.0 - exp(-k)) / (b * dirY) : len;
-                return start * integral;
+                float h0 = max(y0 - base, -falloff * 2.0);                 // clamp: no runaway density below the base
+                float h1 = max(h0 + dirY * len, -falloff * 2.0);
+                float k = b * (h1 - h0);
+                if (abs(k) < 1e-3) return a * exp(-b * h0) * len;
+                return a * (exp(-b * h0) - exp(-b * h1)) / (b * dirY);
             }
 
             half4 Frag(Varyings input) : SV_Target

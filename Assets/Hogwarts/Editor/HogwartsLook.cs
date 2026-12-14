@@ -22,7 +22,7 @@ namespace Hogwarts.EditorTools
         const string SkyMatPath = HogwartsBuilder.Root + "/Materials/M_HogwartsSky.mat";
 
         // golden hour: sun low in the south-west, behind-left of the castle as seen from the overlook
-        public static readonly Quaternion SunRotation = Quaternion.Euler(13f, 38f, 0f);
+        public static readonly Quaternion SunRotation = Quaternion.Euler(12f, 70f, 0f);   // low sun from the west: side-lights the castle from the left seen from the lake
         public static readonly Color SunColor = new Color(1.0f, 0.80f, 0.58f);
         public const float SunIntensity = 2.1f;
 

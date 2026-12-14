@@ -1,3 +1,4 @@
+using System.Linq;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -88,12 +89,18 @@ namespace Hogwarts.EditorTools
         {
             var t = Object.FindFirstObjectByType<Terrain>();
             var ov = GameObject.Find("Site_Overlook(Clone)") ?? GameObject.Find("Site_Overlook");
+            Shot("dbg_mesa", new Vector3(380, 70, 230), new Vector3(380, 110, 420), 60, 960, 540);
+            Shot("dbg_peak", new Vector3(-400, 120, 300), new Vector3(-400, 250, 700), 60, 960, 540);
+            Shot("dbg_wide", new Vector3(-60, 24f, -560), new Vector3(20, 58, -120), 45, 1600, 900);
             Shot("dbg_ref_far", new Vector3(-60, 24f, -520), new Vector3(-30, 62, -110), 50, 1280, 960);
             Shot("dbg_ref", new Vector3(-70, 23.5f, -330), new Vector3(-30, 62, -110), 62, 1280, 960);
             Shot("dbg_cliff_close", new Vector3(-20, 24, -185), new Vector3(-40, 40, -130), 70, 1280, 720);
             var td = t.terrainData;
             float gy = t.SampleHeight(new Vector3(430, 0, -150)) + t.transform.position.y;
-            return $"protos={td.detailPrototypes.Length} | " + $"terrainH={t.SampleHeight(new Vector3(300, 0, -432)):0.00} overlookY={(ov ? ov.transform.position.y : -1):0.00} cam={Camera.main?.transform.position}";
+            int ar = td.alphamapResolution; float sz = td.size.x;
+            string Sp(float x, float z) { var am = td.GetAlphamaps(Mathf.Clamp((int)((x + sz / 2) / sz * (ar - 1)), 0, ar - 1), Mathf.Clamp((int)((z + sz / 2) / sz * (ar - 1)), 0, ar - 1), 1, 1); return $"({am[0,0,0]:0.0},{am[0,0,1]:0.0},{am[0,0,2]:0.0},{am[0,0,3]:0.0})"; }
+            string layers = string.Join(",", td.terrainLayers.Select(l => l ? l.name + ":" + (l.diffuseTexture ? l.diffuseTexture.name : "null") : "null"));
+            return $"layers={layers} peak={Sp(-400, 720)} mesa={Sp(470, 440)} plateau={Sp(0, 0)} alphaTex={td.alphamapTextureCount} mat={t.materialTemplate?.shader?.name} | " + $"terrainH={t.SampleHeight(new Vector3(300, 0, -432)):0.00} overlookY={(ov ? ov.transform.position.y : -1):0.00} cam={Camera.main?.transform.position}";
         });
 
         static string AllInner()
@@ -114,7 +121,8 @@ namespace Hogwarts.EditorTools
             Shot("07_Hagrids_Hut_Forest", new Vector3(405, 44, -150), new Vector3(450, 44, -90), 75);
             Shot("08_Quidditch_Pitch", new Vector3(-300, 75, 300), new Vector3(-420, 45, 390), 70);
             Shot("09_Boathouse_Lake", new Vector3(-10, 25, -255), new Vector3(-70, 35, -170), 75);
-            Shot("10_Great_Hall_Terrace", new Vector3(-70, 53.4f, -112), new Vector3(10, 66, -80), 80);
+            Shot("10_Great_Hall_Terrace", new Vector3(55, 53.4f, -99), new Vector3(-20, 70, -105), 80);
+            Shot("12_Wide_Lake_View", new Vector3(-60, 24f, -560), new Vector3(20, 58, -120), 45);
             Shot("11_TopDown_Ortho_Check", new Vector3(0, 1800, -1), new Vector3(0, 0, 0), 60);
             return "captured to " + OutDir;
         }
