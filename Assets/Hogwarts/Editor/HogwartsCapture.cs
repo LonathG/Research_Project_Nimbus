@@ -10,7 +10,7 @@ namespace Hogwarts.EditorTools
     /// eye position) and measures editor-side render cost.</summary>
     public static class HogwartsCapture
     {
-        static readonly string OutDir = Path.GetFullPath("HogwartsTools/Screens");
+        static string OutDir => Path.GetFullPath(HogwartsBuilder.Hd ? "HogwartsTools/Screens/HD" : "HogwartsTools/Screens");
 
         public static string Shot(string name, Vector3 pos, Vector3 lookAt, float fov = 70, int w = 1920, int h = 1080)
         {
@@ -56,7 +56,7 @@ namespace Hogwarts.EditorTools
             QualitySettings.SetQualityLevel(QualitySettings.names.Length - 1, false);
             var sb = new System.Text.StringBuilder($"quality={QualitySettings.names[QualitySettings.GetQualityLevel()]} lodBias={QualitySettings.lodBias}\n");
             var asset = (UniversalRenderPipelineAsset)QualitySettings.renderPipeline;
-            var rd = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(HogwartsBuilder.Root + "/Settings/Hogwarts_URP_Renderer.asset");
+            var rd = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(HogwartsLook.RendererPath);
             var terrain = Object.FindFirstObjectByType<Terrain>();
             var grass = Object.FindFirstObjectByType<Hogwarts.HogwartsGrass>();
             var sun = Object.FindFirstObjectByType<Light>();

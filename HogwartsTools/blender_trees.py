@@ -19,6 +19,8 @@ from mathutils import Vector
 PROJECT = os.environ.get("HOGWARTS_PROJECT", r"C:\Users\LONATH\Research_Project")
 OUT = os.path.join(PROJECT, "Assets", "Hogwarts", "Models")
 SCENE = "HogwartsAssets"
+SUFFIX = globals().get("TREE_SUFFIX", "_HD")   # set TREE_SUFFIX = "_HD2" before exec for the fuller trees of the HD scene
+FULL = SUFFIX == "_HD2"
 
 
 class Geo:
@@ -131,7 +133,7 @@ def conifer(lod, seed, height, crown_base, max_len, top_len, trunk_r, narrow):
     sides = (8, 6, 4)[lod]
     tube(g, [Vector((0, 0, -0.5)), Vector((0, 0, height * 0.45)), Vector((0, 0, height))],
          [trunk_r, trunk_r * 0.55, 0.04], sides)
-    spacing = (0.42, 0.8, 1.5)[lod]
+    spacing = ((0.75, 1.25, 2.1) if FULL else (0.42, 0.8, 1.5))[lod]
     per = (6, 5, 4)[lod]
     segs = (3, 2, 1)[lod]
     widen = (1.0, 1.2, 1.4)[lod]
@@ -174,7 +176,7 @@ def broadleaf(lod, seed):
         limbs.append((start, end, az))
     count = (70, 28, 12)[lod]
     quads = (3, 2, 2)[lod]
-    size = (2.7, 3.6, 4.8)[lod]
+    size = ((3.2, 4.2, 5.6) if FULL else (2.7, 3.6, 4.8))[lod]
     for i in range(count):
         # points on an ellipsoid shell, biased to the outside and upper half
         while True:
@@ -280,6 +282,9 @@ def build_all():
         "Tree_Oak": (lambda l: broadleaf(l, 5), [bark, needles], 3),
         "Tree_Bush": (lambda l: bush(l, 9), [needles], 2),
     }
+    if FULL:                                               # wider skirts and heavier lower boughs, made for the dense HD needle card
+        species["Tree_Pine"] = (lambda l: conifer(l, 11, 17.0, 1.6, 4.3, 0.6, 0.32, 0.85), [bark, needles], 3)
+        species["Tree_Fir"] = (lambda l: conifer(l, 23, 25.0, 1.8, 4.6, 0.5, 0.45, 0.95), [bark, needles], 3)
     for idx, (name, (fn, mats, nlod)) in enumerate(species.items()):
         objs = []
         for l in range(nlod):
@@ -291,7 +296,7 @@ def build_all():
         for o in objs:
             o["export_loc"] = tuple(o.location)
             o.location = (0, 0, 0)
-        export(objs, os.path.join(OUT, f"{name}_HD.fbx"))
+        export(objs, os.path.join(OUT, f"{name}{SUFFIX}.fbx"))
         for o in objs:
             o.location = o["export_loc"]
     return report

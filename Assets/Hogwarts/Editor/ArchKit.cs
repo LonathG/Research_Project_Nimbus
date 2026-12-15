@@ -772,7 +772,7 @@ namespace Hogwarts.EditorTools
                 int count = lod == 0 ? 24 : 10;
                 for (int i = 0; i < count; i++)
                 {
-                    float sz = 0.5f + (float)rnd.NextDouble() * 1.1f;
+                    float sz = (0.5f + (float)rnd.NextDouble() * 1.1f) * (HogwartsBuilder.Hd ? 0.5f : 1f);
                     var p = pp + new Vector3((float)(rnd.NextDouble() * 2 - 1) * (fw - 1.5f), sz * 0.55f, (float)(rnd.NextDouble() * 2 - 1) * (fd - 1.5f));
                     m.Blob(Slot.Pumpkin, p, new Vector3(sz, sz * 0.7f, sz), lod == 0 ? 1 : 0, 0.05f, i);
                     if (lod == 0) m.Cyl(Slot.Hedge, new Vector2(p.x, p.z), 0.08f, p.y + sz * 0.6f, p.y + sz * 0.6f + 0.35f, 4);

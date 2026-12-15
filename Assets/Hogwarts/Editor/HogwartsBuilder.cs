@@ -22,13 +22,18 @@ namespace Hogwarts.EditorTools
     public static class HogwartsBuilder
     {
         public const string Root = "Assets/Hogwarts";
-        const string MatDir = Root + "/Materials";
-        const string MeshDir = Root + "/Meshes";
-        const string PrefabDir = Root + "/Prefabs";
-        const string TexDir = Root + "/Textures";
-        const string TerrDir = Root + "/Terrain";
-        const string SceneDir = Root + "/Scenes";
-        public const string ScenePath = SceneDir + "/Hogwarts_VR.unity";
+        /// <summary>HD mode writes everything (materials, meshes, prefabs, terrain, settings, scene) to Assets/Hogwarts/HD and
+        /// uses the Blender castle in Models/Castle; the original Hogwarts_VR scene and its assets are never touched.</summary>
+        public static bool Hd { get => SessionState.GetBool("Hogwarts.Hd", true); set { SessionState.SetBool("Hogwarts.Hd", value); Mats.Clear(); HdMats.Clear(); } }
+        public static string OutRoot => Hd ? Root + "/HD" : Root;
+        static string MatDir => OutRoot + "/Materials";
+        static string MeshDir => OutRoot + "/Meshes";
+        static string PrefabDir => OutRoot + "/Prefabs";
+        static string TexDir => OutRoot + "/Textures";
+        static string TerrDir => OutRoot + "/Terrain";
+        static string TerrSrc => Hd ? TerrDir : Root + "/Terrain";      // generate_world.py output (HD: generate_world.py --hd)
+        static string SceneDir => OutRoot + "/Scenes";
+        public static string ScenePath => SceneDir + (Hd ? "/Hogwarts_VR_HD.unity" : "/Hogwarts_VR.unity");
         const float CastleY = 51.7f;
         const float WaterY = 20f;
 
@@ -36,6 +41,9 @@ namespace Hogwarts.EditorTools
         static D Layout => _layout ??= (D)MiniJson.Parse(File.ReadAllText(Root + "/Map/HogwartsLayout.json"));
 
         // ================================================================== menu entry points
+        public static string UseHd() { Hd = true; return ScenePath; }
+        public static string UseOriginal() { Hd = false; return ScenePath; }
+
         [MenuItem("Tools/Hogwarts/1 Build Assets (textures, materials, prefabs)")]
         public static string BuildAssets()
         {
@@ -45,6 +53,7 @@ namespace Hogwarts.EditorTools
             BuildMaterials();
             BuildTreePrefabs();
             BuildArchitecturePrefabs();
+            if (Hd) BuildHdRockPrefabs();
             AssetDatabase.SaveAssets();
             return "assets built";
         }
@@ -72,7 +81,7 @@ namespace Hogwarts.EditorTools
         // ================================================================== folders / textures
         static void EnsureFolders()
         {
-            foreach (var d in new[] { MatDir, MeshDir, PrefabDir, PrefabDir + "/Castle", PrefabDir + "/Bridges", PrefabDir + "/Grounds", PrefabDir + "/Trees", SceneDir, Root + "/Settings" })
+            foreach (var d in new[] { OutRoot, TexDir, TerrDir, MatDir, MeshDir, PrefabDir, PrefabDir + "/Castle", PrefabDir + "/Bridges", PrefabDir + "/Grounds", PrefabDir + "/Trees", SceneDir, OutRoot + "/Settings" })
                 if (!AssetDatabase.IsValidFolder(d))
                 {
                     var parent = Path.GetDirectoryName(d).Replace('\\', '/');
@@ -82,7 +91,7 @@ namespace Hogwarts.EditorTools
 
         static void ConfigureTextures()
         {
-            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { TexDir, Root + "/Map" }))
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", Hd ? new[] { TexDir } : new[] { TexDir, Root + "/Map" }))
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 var ti = AssetImporter.GetAtPath(path) as TextureImporter;
@@ -94,11 +103,11 @@ namespace Hogwarts.EditorTools
                 ti.mipmapEnabled = true;
                 ti.streamingMipmaps = true;
                 ti.anisoLevel = map ? 2 : 8;
-                ti.wrapMode = map || path.Contains("Window") || path.Contains("Clock") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+                ti.wrapMode = map || !Hd && path.Contains("Window") || path.Contains("Clock") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
                 ti.textureCompression = TextureImporterCompression.Compressed;
                 ti.compressionQuality = 100;
                 ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Standalone", overridden = true, maxTextureSize = map ? 2048 : 2048, format = normal ? TextureImporterFormat.BC5 : TextureImporterFormat.BC7, compressionQuality = 100 });
-                int max = map ? (path.Contains("_2048") ? 2048 : 4096) : path.Contains("Window") || path.Contains("Clock") ? 256 : 2048;
+                int max = map ? (path.Contains("_2048") ? 2048 : 4096) : !Hd && path.Contains("Window") || path.Contains("Clock") ? 256 : 2048;
                 ti.maxTextureSize = max;
                 ti.alphaSource = normal ? TextureImporterAlphaSource.None : TextureImporterAlphaSource.FromInput;
                 bool card = path.Contains("FoliageCard");
@@ -109,10 +118,29 @@ namespace Hogwarts.EditorTools
             }
         }
 
-        static Texture2D Tex(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/{name}.png");
+        static Texture2D Tex(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/{name}.png") ?? AssetDatabase.LoadAssetAtPath<Texture2D>($"{Root}/Textures/{name}.png");
 
         // ================================================================== materials
         public static readonly Dictionary<Slot, Material> Mats = new Dictionary<Slot, Material>();
+
+        /// <summary>Materials of the Blender castle, by the material names used in blender_castle.py.</summary>
+        static readonly Dictionary<string, Material> HdMats = new Dictionary<string, Material>();
+
+        static void BuildHdMaterials()
+        {
+            Mats[Slot.Wall] = Weather(MakeLit("StoneWall", Tex("StoneWall_A"), Tex("StoneWall_N"), new Color(0.97f, 0.94f, 0.89f), 0.8f, 0, true, 1.0f), 0.75f, 0.75f, 0.5f);
+            Mats[Slot.Trim] = Weather(MakeLit("StoneTrim", Tex("StoneTrim_A"), Tex("StoneTrim_N"), new Color(0.93f, 0.90f, 0.85f), 0.8f, 0, true, 1.0f), 0.6f, 0.7f, 0.6f);
+            Mats[Slot.Roof] = Weather(MakeLit("RoofSlate", Tex("RoofSlate_A"), Tex("RoofSlate_N"), new Color(0.82f, 0.80f, 0.80f), 1.0f, 0, true, 1.1f), 0.7f, 0.2f, 0.3f);
+            Mats[Slot.Rock] = Weather(MakeLit("Rock", Tex("Rock_A"), Tex("Rock_N"), new Color(0.86f, 0.82f, 0.77f), 0.8f, 0, true, 1.2f), 1.0f, 0.8f, 0.9f);
+            Mats[Slot.Flag] = Weather(MakeLit("Flagstones", Tex("Flagstones_A"), Tex("Flagstones_N"), new Color(0.92f, 0.9f, 0.86f), 0.9f), 0.6f, 0f, 0.25f);
+            Mats[Slot.Window] = MakeLit("WindowLit", Tex("WindowLit_A"), Tex("WindowLit_N"), new Color(0.6f, 0.6f, 0.6f), 1f);
+            Emissive(Mats[Slot.Window], Tex("WindowLit_A"), new Color(1.0f, 0.60f, 0.26f) * 1.5f);
+            HdMats.Clear();
+            foreach (var kv in new Dictionary<string, Slot> { { "Wall", Slot.Wall }, { "Trim", Slot.Trim }, { "Roof", Slot.Roof }, { "Window", Slot.Window }, { "Wood", Slot.Wood }, { "WoodDark", Slot.WoodDark },
+                { "Flag", Slot.Flag }, { "Metal", Slot.Metal }, { "Gold", Slot.Gold }, { "Clock", Slot.Clock }, { "Grass", Slot.Grass }, { "Lantern", Slot.Lantern }, { "Rock", Slot.Rock } })
+                HdMats[kv.Key] = Mats[kv.Value];
+            HdMats["WindowDark"] = MakeLit("WindowDark", Tex("WindowDark_A"), Tex("WindowDark_N"), Color.white, 1f);
+        }
 
         /// <summary>Switches a Lit material to the weathered variant (same inputs) and sets its weathering.</summary>
         static Material Weather(Material m, float variation, float grime, float moss)
@@ -193,6 +221,7 @@ namespace Hogwarts.EditorTools
             var map = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Map/Hogwarts_TopDown_Map_2048.png");
             Mats[Slot.MapBoard] = MakeLit("MapBoard", map, null, Color.white, 0.25f, 0, false);
             Mats[Slot.WaterSimple] = WaterMaterial();
+            if (Hd) { BuildHdMaterials(); Mats[Slot.Pumpkin].SetColor("_BaseColor", new Color(0.62f, 0.29f, 0.05f)); }
             AssetDatabase.SaveAssets();
         }
 
@@ -213,6 +242,12 @@ namespace Hogwarts.EditorTools
             m.SetFloat("_Tiling1", 34f); m.SetFloat("_Tiling2", 13f); m.SetFloat("_Speed", 0.25f);
             m.SetFloat("_ReflectionStrength", 1.2f);
             m.SetFloat("_SunGlint", 2.2f);
+            if (Hd)
+            {
+                m.SetColor("_DeepColor", new Color(0.016f, 0.040f, 0.042f)); m.SetColor("_ShallowColor", new Color(0.06f, 0.10f, 0.095f));
+                m.SetColor("_ShoreColor", new Color(0.17f, 0.17f, 0.12f)); m.SetFloat("_NormalScale", 0.13f); m.SetFloat("_ReflectionStrength", 0.95f);
+                m.SetFloat("_FoamWidth", 0.5f); m.SetFloat("_Ssr", 1); m.EnableKeyword("_HOGWARTS_SSR");
+            }
             m.renderQueue = -1;
             m.enableInstancing = true;
             EditorUtility.SetDirty(m);
@@ -221,7 +256,7 @@ namespace Hogwarts.EditorTools
 
         static void LoadMats()
         {
-            if (Mats.Count > 0 && Mats.Values.All(m => m != null)) return;
+            if (Mats.Count > 0 && Mats.Values.All(m => m != null) && (!Hd || HdMats.Count > 0 && HdMats.Values.All(m => m != null))) return;
             BuildMaterials();
         }
 
@@ -299,7 +334,8 @@ namespace Hogwarts.EditorTools
         /// <summary>Builds a LOD prefab from Models/{name}_HD.fbx (objects {name}_LOD0..n; slot 0 bark, slot 1 foliage).</summary>
         static bool MakeModelTreePrefab(string name)
         {
-            string fbx = $"{Root}/Models/{name}_HD.fbx";
+            string fbx = $"{Root}/Models/{name}_HD2.fbx";
+            if (!Hd || !File.Exists(fbx)) fbx = $"{Root}/Models/{name}_HD.fbx";
             var mi = AssetImporter.GetAtPath(fbx) as ModelImporter;
             if (mi == null) return false;
             if (mi.materialImportMode != ModelImporterMaterialImportMode.None || !mi.bakeAxisConversion || mi.importNormals != ModelImporterNormals.Import)
@@ -316,7 +352,7 @@ namespace Hogwarts.EditorTools
             var foliage = name == "Tree_Fir" ? CardMaterial("FoliageCardFir", Tex("FoliageCardPine_A"), new Color(0.72f, 0.80f, 0.74f))
                 : broadleaf ? CardMaterial("FoliageCardLeaf", Tex("FoliageCardLeaf_A"), new Color(0.74f, 0.80f, 0.66f))
                 : CardMaterial("FoliageCardPine", Tex("FoliageCardPine_A"), new Color(0.95f, 1.0f, 0.92f));
-            float[] trans = name == "Tree_Bush" ? new[] { 0.08f, 0.02f } : new[] { 0.2f, 0.05f, 0.006f };
+            float[] trans = name == "Tree_Bush" ? new[] { 0.08f, 0.02f } : Hd ? new[] { 0.34f, 0.12f, 0.010f } : new[] { 0.2f, 0.05f, 0.006f };
             var root = new GameObject(name);
             var lods = new List<LOD>();
             for (int l = 0; l < trans.Length; l++)
@@ -344,8 +380,75 @@ namespace Hogwarts.EditorTools
         // ================================================================== architecture prefabs
         static Func<float, float, float> _ground = (x, z) => CastleY;
 
+        static D Manifest => (D)MiniJson.Parse(File.ReadAllText(Root + "/Models/Castle/manifest.json"));
+
+        static ModelImporter ConfigureModel(string fbx, bool uv2)
+        {
+            var mi = AssetImporter.GetAtPath(fbx) as ModelImporter;
+            if (mi == null) return null;
+            if (mi.materialImportMode != ModelImporterMaterialImportMode.None || !mi.bakeAxisConversion || mi.generateSecondaryUV != uv2)
+            {
+                mi.materialImportMode = ModelImporterMaterialImportMode.None;
+                mi.bakeAxisConversion = true;
+                mi.importNormals = ModelImporterNormals.Import;
+                mi.importTangents = ModelImporterTangents.CalculateMikk;
+                mi.generateSecondaryUV = uv2;
+                mi.secondaryUVHardAngle = 60;
+                mi.secondaryUVMarginMethod = ModelImporterSecondaryUVMarginMethod.Calculate;
+                mi.secondaryUVMinLightmapResolution = 3;
+                mi.importAnimation = false; mi.importCameras = false; mi.importLights = false; mi.importBlendShapes = false;
+                mi.isReadable = false; mi.meshCompression = ModelImporterMeshCompression.Off;
+                mi.SaveAndReimport();
+            }
+            return mi;
+        }
+
+        /// <summary>One LOD prefab per Blender building (Models/Castle/{id}.fbx, objects {id}_LOD0..2, slots from manifest.json).</summary>
+        public static string BuildHdCastlePrefabs()
+        {
+            LoadMats();
+            EnsureFolders();
+            var man = Manifest; int n = 0; var bad = new List<string>();
+            foreach (var kv in man)
+            {
+                string id = kv.Key; var m = (D)kv.Value; string fbx = $"{Root}/Models/Castle/{id}.fbx";
+                if (ConfigureModel(fbx, true) == null) { bad.Add(id); continue; }
+                var meshes = AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<Mesh>().ToDictionary(x => x.name);
+                var root = new GameObject("Castle_" + id); var lods = new List<LOD>();
+                bool small = m.S("type") == "court" || m.S("type") == "boathouse" || m.S("type") == "sky";
+                float[] tr = small ? new[] { 0.25f, 0.08f, 0.006f } : new[] { 0.32f, 0.09f, 0.004f };
+                for (int l = 0; l < 3; l++)
+                {
+                    if (!meshes.TryGetValue($"{id}_LOD{l}", out var mesh)) { bad.Add(id + l); continue; }
+                    var slots = ((List<object>)m.A("slots")[l]).Select(o => HdMats[(string)o]).ToArray();
+                    if (slots.Length != mesh.subMeshCount) bad.Add($"{id}_LOD{l} slots {slots.Length}!={mesh.subMeshCount}");
+                    var go = new GameObject($"{id}_LOD{l}"); go.transform.SetParent(root.transform, false);
+                    go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterials = slots;
+                    mr.receiveGI = ReceiveGI.Lightmaps;
+                    var so = new SerializedObject(mr); so.FindProperty("m_ScaleInLightmap").floatValue = l == 0 ? 1f : l == 1 ? 0.5f : 0.3f; so.ApplyModifiedPropertiesWithoutUndo();
+                    lods.Add(new LOD(tr[l], new Renderer[] { mr }));
+                    if (l == 1) root.AddComponent<MeshCollider>().sharedMesh = mesh;
+                }
+                var g = root.AddComponent<LODGroup>(); g.SetLODs(lods.ToArray()); g.fadeMode = LODFadeMode.None; g.RecalculateBounds();
+                PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabDir}/Castle/Castle_{id}.prefab");
+                UnityEngine.Object.DestroyImmediate(root); n++;
+            }
+            return $"HD castle prefabs: {n}; problems: {(bad.Count == 0 ? "none" : string.Join(", ", bad))}";
+        }
+
+        /// <summary>Static flags for the dense Blender meshes: no static batching (SRP batcher handles them), only the coarsest LOD occludes.</summary>
+        static void HdStatic(GameObject go)
+        {
+            foreach (var t in go.GetComponentsInChildren<Transform>(true))
+                GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.ContributeGI | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic
+                    | (t.name.EndsWith("_LOD2") ? StaticEditorFlags.OccluderStatic : 0));
+        }
+
         static void BuildArchitecturePrefabs()
         {
+            if (Hd) Debug.Log("[Hogwarts] " + BuildHdCastlePrefabs());
+            else
             foreach (var o in Layout.A("castle"))
             {
                 var b = (D)o; string id = b.S("id"); string type = b.S("type");
@@ -385,6 +488,7 @@ namespace Hogwarts.EditorTools
                 var f = J.V3(b["from"]); var t = J.V3(b["to"]);
                 var from = new Vector3(f.x, f.z, f.y); var to = new Vector3(t.x, t.z, t.y);
                 float w = b.F("width");
+                if (Hd && b.S("type") != "stairs") continue;       // modelled in Blender
                 switch (b.S("type"))
                 {
                     case "viaduct": MakeLodPrefab("Bridge_" + id, PrefabDir + "/Bridges", l => ArchKit.Viaduct(from, to, w, l, _ground), BuildingLods, true, 2); break;
@@ -402,7 +506,7 @@ namespace Hogwarts.EditorTools
             float size = w.F("size"), maxH = w.F("maxHeight");
             var td = new TerrainData { heightmapResolution = res };
             td.size = new Vector3(size, maxH, size);
-            var raw = File.ReadAllBytes(TerrDir + "/heights.bytes");
+            var raw = File.ReadAllBytes(TerrSrc + "/heights.bytes");
             var h = new float[res, res];
             for (int z = 0; z < res; z++)
                 for (int x = 0; x < res; x++)
@@ -417,14 +521,15 @@ namespace Hogwarts.EditorTools
                 var tl = AssetDatabase.LoadAssetAtPath<TerrainLayer>(p);
                 if (tl == null) { tl = new TerrainLayer(); AssetDatabase.CreateAsset(tl, p); }
                 tl.diffuseTexture = Tex(tex + "_A"); tl.normalMapTexture = Tex(tex + "_N");
+                if (Hd && name == "Rock") tl.diffuseRemapMax = new Vector4(0.60f, 0.62f, 0.66f, 1);
                 tl.tileSize = new Vector2(tile, tile); tl.smoothness = smooth; tl.normalScale = 1;
                 EditorUtility.SetDirty(tl);
                 return tl;
             }
-            td.terrainLayers = new[] { Layer("Grass", "Grass", 13, 0.1f), Layer("ForestFloor", "ForestFloor", 8, 0.1f), Layer("Rock", "Rock", 16, 0.2f), Layer("Gravel", "Gravel", 5, 0.15f) };
+            td.terrainLayers = new[] { Layer("Grass", "Grass", Hd ? 9 : 13, 0.1f), Layer("ForestFloor", "ForestFloor", Hd ? 6 : 8, 0.1f), Layer("Rock", "Rock", Hd ? 14 : 16, 0.2f), Layer("Gravel", "Gravel", 5, 0.15f) };
             td.alphamapResolution = sres;
             td.baseMapResolution = 1024;
-            var sp = File.ReadAllBytes(TerrDir + "/splat.bytes");
+            var sp = File.ReadAllBytes(TerrSrc + "/splat.bytes");
             var a = new float[sres, sres, 4];
             for (int z = 0; z < sres; z++)
                 for (int x = 0; x < sres; x++)
@@ -439,7 +544,7 @@ namespace Hogwarts.EditorTools
                 .Select(n => new TreePrototype { prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabDir}/Trees/{n}.prefab") }).ToArray();
             td.treePrototypes = protos;
             var trees = new List<TreeInstance>();
-            foreach (var line in File.ReadAllLines(TerrDir + "/trees.csv"))
+            foreach (var line in File.ReadAllLines(TerrSrc + "/trees.csv"))
             {
                 var p = line.Split(',');
                 if (p.Length < 5) continue;
@@ -485,7 +590,7 @@ namespace Hogwarts.EditorTools
             t.materialTemplate = tm;
             t.drawInstanced = true;
             t.heightmapPixelError = 3;
-            t.basemapDistance = 500;
+            t.basemapDistance = Hd ? 2000 : 500;
             t.treeDistance = 1200;
             t.treeBillboardDistance = 2000;
             t.treeLODBiasMultiplier = 0.5f; // Ultra uses lodBias 2: keep trees on cheap LODs sooner
@@ -501,7 +606,7 @@ namespace Hogwarts.EditorTools
             var grassGo = new GameObject("GroundCoverGrass");
             grassGo.transform.SetParent(parent, false);
             var grass = grassGo.AddComponent<Hogwarts.HogwartsGrass>();
-            grass.terrain = t; grass.meshes = tuftMeshes.ToArray(); grass.material = tuftMat; grass.density = 4f;
+            grass.terrain = t; grass.meshes = tuftMeshes.ToArray(); grass.material = tuftMat; grass.density = Hd ? 8f : 4f;
 
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic);
             return t;
@@ -542,7 +647,14 @@ namespace Hogwarts.EditorTools
             var castle = new GameObject("Castle").transform; castle.SetParent(env, false);
             var bridges = new GameObject("Bridges").transform; bridges.SetParent(env, false);
             var grounds = new GameObject("Grounds").transform; grounds.SetParent(env, false);
-            foreach (var o in Layout.A("castle"))
+            if (Hd)
+                foreach (var kv in Manifest)
+                {
+                    var m = (D)kv.Value; string ty = m.S("type");
+                    var go = Place($"{PrefabDir}/Castle/Castle_{kv.Key}.prefab", ty == "viaduct" || ty == "covered" ? bridges : ty == "boathouse" ? grounds : castle, J.V3(m["pos"]), 0);
+                    if (go) HdStatic(go);
+                }
+            else foreach (var o in Layout.A("castle"))
             {
                 var b = (D)o; string id = b.S("id");
                 var pos = b.S("type") == "wall" ? new Vector3(0, CastleY, 0) : new Vector3(b.F("x"), b.Has("y") ? b.F("y") : CastleY, b.F("z"));
@@ -551,11 +663,13 @@ namespace Hogwarts.EditorTools
             foreach (var o in Layout.A("bridges"))
             {
                 var b = (D)o;
+                if (Hd && b.S("type") != "stairs") continue;
                 var go = Place($"{PrefabDir}/Bridges/Bridge_{b.S("id")}.prefab", bridges, Vector3.zero, 0);
             }
             foreach (var o in Layout.A("sites"))
             {
                 var s = (D)o; string type = s.S("type");
+                if (Hd && type == "boathouse") continue;
                 float x = s.F("x"), z = s.F("z");
                 float y = s.Has("y") ? s.F("y") : terrain.SampleHeight(new Vector3(x, 0, z));
                 if (type == "greenhouse" || type == "hut" || type == "stonecircle" || type == "gardens")
@@ -581,7 +695,7 @@ namespace Hogwarts.EditorTools
                 return m;
             }
             // lip on the plateau edge, falling outward in an arc to the water / ground below
-            float x0 = -92f, lipZ = -131f, lipY = CastleY - 4f;   // beside the boathouse, as in the reference
+            float x0 = -92f, lipZ = Hd ? -129.5f : -131f, lipY = CastleY - (Hd ? 1.2f : 4f);   // beside the boathouse, as in the reference
             float baseY = Mathf.Max(WaterY, terrain.SampleHeight(new Vector3(x0, 0, lipZ - 12f)) + terrain.transform.position.y);
             var verts = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
             int rows = 24; float w = 5.5f;
@@ -624,19 +738,8 @@ namespace Hogwarts.EditorTools
         /// <summary>Places Models/Cliff_HD.fbx chunks (world-space meshes) as LOD prefabs. Returns false if the model is missing.</summary>
         static bool PlaceCliff(Transform env)
         {
-            string fbx = $"{Root}/Models/Cliff_HD.fbx";
-            var mi = AssetImporter.GetAtPath(fbx) as ModelImporter;
-            if (mi == null) return false;
-            if (mi.materialImportMode != ModelImporterMaterialImportMode.None || !mi.bakeAxisConversion || !mi.generateSecondaryUV)
-            {
-                mi.materialImportMode = ModelImporterMaterialImportMode.None;
-                mi.bakeAxisConversion = true;
-                mi.importNormals = ModelImporterNormals.Import;
-                mi.generateSecondaryUV = true;
-                mi.importAnimation = false; mi.importCameras = false; mi.importLights = false; mi.importBlendShapes = false;
-                mi.meshCompression = ModelImporterMeshCompression.Off;
-                mi.SaveAndReimport();
-            }
+            string fbx = Hd ? $"{Root}/Models/Cliff_HD2.fbx" : $"{Root}/Models/Cliff_HD.fbx";
+            if (ConfigureModel(fbx, true) == null) return false;
             var meshes = AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<Mesh>().ToDictionary(m => m.name);
             var root = new GameObject("Cliffs").transform; root.SetParent(env, false);
             float[] trans = { 0.3f, 0.08f, 0.008f };
@@ -669,6 +772,78 @@ namespace Hogwarts.EditorTools
             var b0 = meshes.TryGetValue("Cliff_0_LOD0", out var m0) ? m0.bounds : default;
             Debug.Log($"[Hogwarts] cliff chunks: {n}, chunk0 bounds {b0.min} .. {b0.max}");
             return n > 0;
+        }
+
+        /// <summary>HD rocks from Models/Crag_HD.fbx: Boulder_i replaces Rock_i (about one metre across, scaled on placement), Crag_i is real size.</summary>
+        static void BuildHdRockPrefabs()
+        {
+            string fbx = $"{Root}/Models/Crag_HD.fbx";
+            if (ConfigureModel(fbx, false) == null) { Debug.LogError("[Hogwarts] Crag_HD.fbx missing"); return; }
+            var meshes = AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<Mesh>().ToDictionary(m => m.name);
+            for (int i = 0; i < 10; i++)
+            {
+                bool crag = i < 6; string src = crag ? $"Crag_{i}" : $"Boulder_{i - 6}";
+                var root = new GameObject(crag ? src : $"Rock_{i - 6}"); var lods = new List<LOD>();
+                float[] tr = crag ? new[] { 0.22f, 0.06f, 0.008f } : new[] { 0.14f, 0.04f, 0.008f };
+                for (int l = 0; l < 3; l++)
+                {
+                    if (!meshes.TryGetValue($"{src}_LOD{l}", out var mesh)) continue;
+                    var go = new GameObject($"{src}_LOD{l}"); go.transform.SetParent(root.transform, false);
+                    if (!crag) go.transform.localScale = Vector3.one * 0.2f;
+                    go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = Mats[Slot.Rock]; mr.receiveGI = ReceiveGI.LightProbes;
+                    if (l == 2) mr.shadowCastingMode = crag ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                    lods.Add(new LOD(tr[l], new Renderer[] { mr }));
+                    if (l == 1) go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                }
+                var g = root.AddComponent<LODGroup>(); g.SetLODs(lods.ToArray()); g.fadeMode = LODFadeMode.None; g.RecalculateBounds();
+                PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabDir}/Grounds/{root.name}.prefab");
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        /// <summary>Crags and fallen blocks at the foot of the castle cliffs, on the mesas and the peak, so rock and ground knit together.</summary>
+        static void PlaceCrags(Transform root, Terrain terrain, System.Random rnd, Func<Vector2, float, bool> blocked)
+        {
+            float R() => (float)rnd.NextDouble(); int n = 0;
+            var td = terrain.terrainData;
+            float Nrm(Vector2 p) => td.GetInterpolatedNormal((p.x - terrain.transform.position.x) / td.size.x, (p.y - terrain.transform.position.z) / td.size.z).y;
+            void Put(Vector2 p, float s, float sink)
+            {
+                float gy = terrain.SampleHeight(new Vector3(p.x, 0, p.y));
+                var go = Place($"{PrefabDir}/Grounds/Crag_{rnd.Next(6)}.prefab", root, new Vector3(p.x, gy + s * (9f * (1 - sink) - 4f) - s * 5f * Mathf.Clamp01((0.8f - Nrm(p)) * 4f), p.y), 0);   // steeper ground: bury the crag deeper
+                if (go == null) return;
+                go.transform.rotation = Quaternion.Euler((R() - .5f) * 24, R() * 360, (R() - .5f) * 24); go.transform.localScale = new Vector3(s, s * (0.75f + R() * 0.5f), s);
+                foreach (var t in go.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.ContributeGI | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
+                n++;
+            }
+            var outlines = new List<(List<Vector2>, float)> { (Layout.A("castlePlateau").Select(J.V2).ToList(), CastleY) };
+            if (Layout.ContainsKey("ledges")) foreach (var o in Layout.A("ledges")) { var g = (D)o; outlines.Add((g.A("points").Select(J.V2).ToList(), g.F("h"))); }
+            foreach (var (poly, top) in outlines)
+            {
+                var c = Vector2.zero; foreach (var p in poly) c += p / poly.Count;
+                for (int i = 0; i < poly.Count; i++)
+                {
+                    Vector2 a = poly[i], b = poly[(i + 1) % poly.Count], dir = (b - a).normalized, o = new Vector2(dir.y, -dir.x);
+                    if (Vector2.Dot(o, (a + b) / 2 - c) < 0) o = -o;
+                    for (float d = 4; d < (b - a).magnitude; d += 9 + R() * 14)
+                    {
+                        var p = a + dir * d + o * (11 + R() * 9);
+                        float drop = top - terrain.SampleHeight(new Vector3(p.x, 0, p.y));
+                        if (drop < 7 || blocked(p, 20)) continue;
+                        Put(p, Mathf.Min(0.55f + R() * 0.8f, drop / 16f), 0.45f);
+                        if (R() < 0.5f) Put(p + o * (6 + R() * 8) + dir * (R() - .5f) * 10, 0.3f + R() * 0.35f, 0.5f);
+                    }
+                }
+            }
+            for (int i = 0; i < 5000 && n < 210; i++)                   // outcrops on steep open ground
+            {
+                var p = new Vector2((R() - .5f) * 1800, (R() - .5f) * 1800);
+                float u = (p.x - terrain.transform.position.x) / td.size.x, v = (p.y - terrain.transform.position.z) / td.size.z;
+                if (td.GetInterpolatedNormal(u, v).y > 0.80f || td.GetInterpolatedHeight(u, v) < WaterY + 2 || blocked(p, 24)) continue;
+                Put(p, 0.4f + R() * 0.9f, 0.55f);
+            }
+            Debug.Log("[Hogwarts] crags placed: " + n);
         }
 
         /// <summary>Islets (rock pile with a single pine) and a stand of dark firs on the south-shore point,
@@ -736,6 +911,7 @@ namespace Hogwarts.EditorTools
             // 0) the Blender-modelled cliff wall (HogwartsTools/blender_cliffs.py) replaces the crag blocks
             bool cliff = PlaceCliff(env);
             PlaceLakeFeatures(env, terrain, rnd);
+            if (Hd) PlaceCrags(root, terrain, rnd, Blocked);
             // 1) crags hugging the plateau edge
             var poly = Layout.A("castlePlateau").Select(J.V2).ToList();
             Vector2 centroid = Vector2.zero; foreach (var p in poly) centroid += p; centroid /= poly.Count;
@@ -846,7 +1022,7 @@ namespace Hogwarts.EditorTools
 
             var mtn = new GameObject("DistantMountains");
             mtn.transform.SetParent(env, false);
-            var mm = NatureKit.MountainRing();
+            var mm = Hd ? NatureKit.MountainRingHd() : NatureKit.MountainRing();
             SaveMesh(mm, "DistantMountains");
             mtn.AddComponent<MeshFilter>().sharedMesh = mm;
             var mr2 = mtn.AddComponent<MeshRenderer>();
@@ -856,6 +1032,7 @@ namespace Hogwarts.EditorTools
             mat.enableInstancing = true;
             mat.SetFloat("_AmbientBoost", 0.9f);
             mat.SetColor("_HazeColor", new Color(0.56f, 0.60f, 0.66f));
+            if (Hd) { mat.SetFloat("_Detail", 1f); mat.SetFloat("_SnowLine", 690f); mat.SetColor("_SnowColor", new Color(0.66f, 0.68f, 0.72f)); mat.SetColor("_RockColor", new Color(0.27f, 0.26f, 0.25f)); }
             mr2.sharedMaterial = mat;
             mr2.shadowCastingMode = ShadowCastingMode.Off;
             mr2.receiveGI = ReceiveGI.LightProbes;
@@ -906,7 +1083,7 @@ namespace Hogwarts.EditorTools
             ov.pipeline = HogwartsLook.EnsurePipeline();
 
             // baked GI settings (new asset, assigned only to this scene)
-            string lsPath = Root + "/Settings/Hogwarts_LightingSettings.lighting";
+            string lsPath = OutRoot + "/Settings/Hogwarts_LightingSettings.lighting";
             var ls = AssetDatabase.LoadAssetAtPath<LightingSettings>(lsPath);
             if (ls == null) { ls = new LightingSettings(); AssetDatabase.CreateAsset(ls, lsPath); }
             ls.bakedGI = true;
@@ -930,7 +1107,7 @@ namespace Hogwarts.EditorTools
             Lightmapping.lightingSettings = ls;
 
             // post-processing (VR-safe: no motion blur, DOF, chromatic aberration, lens distortion, grain, vignette)
-            string vpPath = Root + "/Settings/Hogwarts_PostProcess.asset";
+            string vpPath = OutRoot + "/Settings/Hogwarts_PostProcess.asset";
             var vp = AssetDatabase.LoadAssetAtPath<VolumeProfile>(vpPath);
             if (vp == null) { vp = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(vp, vpPath); }
             foreach (var c in vp.components.ToList()) { vp.Remove(c.GetType()); UnityEngine.Object.DestroyImmediate(c, true); }
@@ -1052,9 +1229,16 @@ namespace Hogwarts.EditorTools
         [MenuItem("Tools/Hogwarts/4 Bake Lighting (async)")]
         public static string BakeLighting()
         {
+            // the GPU lightmapper needs several GB of free video memory: fall back to the CPU one when asked (UseCpuBake)
+            var ls = Lightmapping.lightingSettings;
+            if (ls != null) { ls.lightmapper = SessionState.GetBool("Hogwarts.CpuBake", false) ? LightingSettings.Lightmapper.ProgressiveCPU : LightingSettings.Lightmapper.ProgressiveGPU; EditorUtility.SetDirty(ls); }
             bool ok = Lightmapping.BakeAsync();
             return ok ? "lighting bake started" : "lighting bake failed to start";
         }
+
+        public static string CancelBake() { Lightmapping.Cancel(); return "bake cancelled"; }
+        public static string UseCpuBake() { SessionState.SetBool("Hogwarts.CpuBake", true); return "CPU lightmapper"; }
+        public static string UseGpuBake() { SessionState.SetBool("Hogwarts.CpuBake", false); return "GPU lightmapper"; }
 
         public static string Status()
         {

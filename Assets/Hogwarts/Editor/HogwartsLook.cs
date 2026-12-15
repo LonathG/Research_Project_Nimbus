@@ -16,10 +16,10 @@ namespace Hogwarts.EditorTools
     {
         const string SrcPipe = "Assets/Settings/Project Configuration/Quality URP Config.asset";
         const string SrcRenderer = "Assets/Settings/Project Configuration/Standalone Preset.asset";
-        public const string PipePath = HogwartsBuilder.Root + "/Settings/Hogwarts_URP.asset";
-        public const string RendererPath = HogwartsBuilder.Root + "/Settings/Hogwarts_URP_Renderer.asset";
-        const string AtmoMatPath = HogwartsBuilder.Root + "/Materials/M_Atmosphere.mat";
-        const string SkyMatPath = HogwartsBuilder.Root + "/Materials/M_HogwartsSky.mat";
+        public static string PipePath => HogwartsBuilder.OutRoot + "/Settings/Hogwarts_URP.asset";
+        public static string RendererPath => HogwartsBuilder.OutRoot + "/Settings/Hogwarts_URP_Renderer.asset";
+        static string AtmoMatPath => HogwartsBuilder.OutRoot + "/Materials/M_Atmosphere.mat";
+        static string SkyMatPath => HogwartsBuilder.OutRoot + "/Materials/M_HogwartsSky.mat";
 
         // golden hour: sun low in the south-west, behind-left of the castle as seen from the overlook
         public static readonly Quaternion SunRotation = Quaternion.Euler(12f, 70f, 0f);   // low sun from the west: side-lights the castle from the left seen from the lake
@@ -41,7 +41,8 @@ namespace Hogwarts.EditorTools
             list.arraySize = 1; list.GetArrayElementAtIndex(0).objectReferenceValue = rd;
             SetI("m_DefaultRendererIndex", 0);
             SetB("m_RequireDepthTexture", true);      // atmosphere + water shoreline
-            SetB("m_RequireOpaqueTexture", false);
+            SetB("m_RequireOpaqueTexture", HogwartsBuilder.Hd);   // HD lake: screen-space reflections of castle and cliffs
+            SetI("m_OpaqueDownsampling", 1);            // half resolution is plenty under ripples
             SetB("m_SupportsHDR", true);
             SetI("m_HDRColorBufferPrecision", 0);      // R11G11B10: half the bandwidth of 64-bit
             SetI("m_MSAA", 4);
@@ -50,7 +51,7 @@ namespace Hogwarts.EditorTools
             SetB("m_MainLightShadowsSupported", true);
             SetI("m_MainLightShadowmapResolution", 4096);
             SetI("m_AdditionalLightsRenderingMode", 0); // lanterns are baked; no per-pixel extra lights
-            SetF("m_ShadowDistance", 220f);
+            SetF("m_ShadowDistance", HogwartsBuilder.Hd ? 130f : 220f);   // HD: baked shadowmask takes over beyond
             SetI("m_ShadowCascadeCount", 4);
             var c4 = so.FindProperty("m_Cascade4Split"); if (c4 != null) c4.vector3Value = new Vector3(0.05f, 0.16f, 0.42f);
             SetF("m_CascadeBorder", 0.2f);
@@ -71,6 +72,12 @@ namespace Hogwarts.EditorTools
                 AssetDatabase.RemoveObjectFromAsset(f);
                 UnityEngine.Object.DestroyImmediate(f, true);
             }
+            if (HogwartsBuilder.Hd)
+            {
+                var rs = new SerializedObject(rd);
+                foreach (var kv in new[] { ("m_CopyDepthMode", 0), ("m_DepthPrimingMode", 0) }) { var p = rs.FindProperty(kv.Item1); if (p != null) p.intValue = kv.Item2; }
+                rs.ApplyModifiedPropertiesWithoutUndo();
+            }
             var ssao = ScriptableObject.CreateInstance<ScreenSpaceAmbientOcclusion>();
             ssao.name = "SSAO";
             AssetDatabase.AddObjectToAsset(ssao, rd);
@@ -81,7 +88,7 @@ namespace Hogwarts.EditorTools
             S("Radius", p => p.floatValue = 0.6f);
             S("Falloff", p => p.floatValue = 120f);
             S("Downsample", p => p.boolValue = true);
-            S("AfterOpaque", p => p.boolValue = false);
+            S("AfterOpaque", p => p.boolValue = HogwartsBuilder.Hd);   // HD: no depth prepass, so the forest and castle are drawn once, not twice
             S("Source", p => p.enumValueIndex = 0);     // depth only: no extra normals prepass
             S("NormalSamples", p => p.enumValueIndex = 1);
             S("AOMethod", p => p.enumValueIndex = 0);   // blue noise
@@ -126,7 +133,7 @@ namespace Hogwarts.EditorTools
             m.SetFloat("_HazeDensity", 0.00017f);
             m.SetFloat("_HazeFalloff", 240f);
             m.SetFloat("_HazeBase", 20f);
-            m.SetFloat("_MistDensity", 0.0018f);
+            m.SetFloat("_MistDensity", HogwartsBuilder.Hd ? 0.0010f : 0.0018f);
             m.SetFloat("_MistFalloff", 4.5f);
             m.SetFloat("_MistBase", 20.5f);
             m.SetFloat("_SunScatter", 1.5f);
@@ -170,16 +177,16 @@ namespace Hogwarts.EditorTools
         {
             var pipe = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PipePath);
             var prev = QualitySettings.renderPipeline;
-            bool fog = RenderSettings.fog;
+            bool fog = RenderSettings.fog; float bias = QualitySettings.lodBias;
             try
             {
-                if (pipe != null) { QualitySettings.renderPipeline = pipe; RenderSettings.fog = false; }
+                if (pipe != null) { QualitySettings.renderPipeline = pipe; RenderSettings.fog = false; if (HogwartsBuilder.Hd) QualitySettings.lodBias = 2f; /* what the Standalone level (Ultra) uses */ }
                 return render();
             }
             finally
             {
                 QualitySettings.renderPipeline = prev;
-                RenderSettings.fog = fog;
+                RenderSettings.fog = fog; QualitySettings.lodBias = bias;
             }
         }
     }

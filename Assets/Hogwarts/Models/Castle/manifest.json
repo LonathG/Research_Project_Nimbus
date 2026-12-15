@@ -1,0 +1,2730 @@
+{
+ "AstronomyTower": {
+  "type": "rtower",
+  "pos": [
+   -145,
+   51.7,
+   -100
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Window",
+    "WindowDark",
+    "Trim",
+    "Flag",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   58087,
+   15155,
+   2125
+  ]
+ },
+ "Library": {
+  "type": "wing",
+  "pos": [
+   -105,
+   51.7,
+   -78
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal",
+    "WoodDark"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   29524,
+   6814,
+   1230
+  ]
+ },
+ "GreatHall": {
+  "type": "wing",
+  "pos": [
+   -35,
+   51.7,
+   -78
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal",
+    "WoodDark"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   39882,
+   10812,
+   1082
+  ]
+ },
+ "EntranceTower": {
+  "type": "stower",
+  "pos": [
+   20,
+   51.7,
+   -78
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "WoodDark",
+    "Wood",
+    "Flag",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "WoodDark",
+    "Flag",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Flag",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   52642,
+   10340,
+   2016
+  ]
+ },
+ "HospitalWing": {
+  "type": "wing",
+  "pos": [
+   60,
+   51.7,
+   -80
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   35636,
+   7608,
+   1092
+  ]
+ },
+ "SouthEastTower": {
+  "type": "rtower",
+  "pos": [
+   100,
+   51.7,
+   -88
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   33130,
+   6548,
+   796
+  ]
+ },
+ "GrandStaircase": {
+  "type": "wing",
+  "pos": [
+   -20,
+   51.7,
+   -20
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   39218,
+   7998,
+   1002
+  ]
+ },
+ "CentralSpire": {
+  "type": "stower",
+  "pos": [
+   -20,
+   51.7,
+   -20
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "WoodDark",
+    "Wood",
+    "Flag",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "WoodDark",
+    "Flag",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Window",
+    "WindowDark",
+    "Trim",
+    "Flag",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   42886,
+   9144,
+   1824
+  ]
+ },
+ "LinkRange": {
+  "type": "wing",
+  "pos": [
+   30,
+   51.7,
+   -20
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "Window",
+    "WindowDark",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "Window",
+    "WindowDark",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Window",
+    "WindowDark",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   27182,
+   5954,
+   1230
+  ]
+ },
+ "ClockCourt": {
+  "type": "court",
+  "pos": [
+   85,
+   51.7,
+   20
+  ],
+  "slots": [
+   [
+    "Flag",
+    "Grass",
+    "Trim"
+   ],
+   [
+    "Flag",
+    "Grass",
+    "Trim"
+   ],
+   [
+    "Flag",
+    "Grass",
+    "Trim"
+   ]
+  ],
+  "tris": [
+   918,
+   606,
+   450
+  ]
+ },
+ "ClockNorth": {
+  "type": "wing",
+  "pos": [
+   85,
+   51.7,
+   47
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   33798,
+   6250,
+   1146
+  ]
+ },
+ "ClockSouth": {
+  "type": "wing",
+  "pos": [
+   85,
+   51.7,
+   -7
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   34558,
+   7010,
+   1466
+  ]
+ },
+ "ClockEast": {
+  "type": "wing",
+  "pos": [
+   119,
+   51.7,
+   20
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "Window",
+    "WindowDark",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "Window",
+    "WindowDark",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Window",
+    "WindowDark",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   24360,
+   4576,
+   880
+  ]
+ },
+ "ClockTower": {
+  "type": "stower",
+  "pos": [
+   119,
+   51.7,
+   -12
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "WoodDark",
+    "Wood",
+    "Flag",
+    "Roof",
+    "Metal",
+    "Clock"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "WoodDark",
+    "Flag",
+    "Roof",
+    "Metal",
+    "Clock"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Flag",
+    "Roof",
+    "Metal",
+    "Clock"
+   ]
+  ],
+  "tris": [
+   45150,
+   9136,
+   1936
+  ]
+ },
+ "ClockTurret": {
+  "type": "rtower",
+  "pos": [
+   119,
+   51.7,
+   52
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Flag",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   22030,
+   4536,
+   688
+  ]
+ },
+ "CloisterCourt": {
+  "type": "court",
+  "pos": [
+   -100,
+   51.7,
+   0
+  ],
+  "slots": [
+   [
+    "Flag",
+    "Wall",
+    "Trim",
+    "Roof",
+    "WoodDark",
+    "Grass"
+   ],
+   [
+    "Flag",
+    "Wall",
+    "Trim",
+    "Roof",
+    "WoodDark",
+    "Grass"
+   ],
+   [
+    "Flag",
+    "Wall",
+    "Trim",
+    "Roof",
+    "WoodDark",
+    "Grass"
+   ]
+  ],
+  "tris": [
+   19194,
+   7106,
+   1418
+  ]
+ },
+ "WestRange": {
+  "type": "wing",
+  "pos": [
+   -137,
+   51.7,
+   0
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   38696,
+   7680,
+   1532
+  ]
+ },
+ "CloisterNorth": {
+  "type": "wing",
+  "pos": [
+   -100,
+   51.7,
+   36
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   31586,
+   5838,
+   1082
+  ]
+ },
+ "CloisterEast": {
+  "type": "wing",
+  "pos": [
+   -64,
+   51.7,
+   0
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   36818,
+   7950,
+   1178
+  ]
+ },
+ "CloisterSouth": {
+  "type": "wing",
+  "pos": [
+   -100,
+   51.7,
+   -36
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   37936,
+   6920,
+   1212
+  ]
+ },
+ "RavenclawTower": {
+  "type": "rtower",
+  "pos": [
+   -150,
+   51.7,
+   45
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Window",
+    "WindowDark",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   44693,
+   8917,
+   1131
+  ]
+ },
+ "ViaductCourt": {
+  "type": "court",
+  "pos": [
+   -40,
+   51.7,
+   100
+  ],
+  "slots": [
+   [
+    "Flag",
+    "Grass",
+    "Trim"
+   ],
+   [
+    "Flag",
+    "Grass",
+    "Trim"
+   ],
+   [
+    "Flag",
+    "Grass",
+    "Trim"
+   ]
+  ],
+  "tris": [
+   918,
+   606,
+   450
+  ]
+ },
+ "ViaductWest": {
+  "type": "wing",
+  "pos": [
+   -69,
+   51.7,
+   100
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   29080,
+   5400,
+   1008
+  ]
+ },
+ "ViaductEast": {
+  "type": "wing",
+  "pos": [
+   -11,
+   51.7,
+   100
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   29840,
+   6160,
+   1328
+  ]
+ },
+ "Gatehouse": {
+  "type": "wing",
+  "pos": [
+   -40,
+   51.7,
+   127
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "WoodDark",
+    "Metal",
+    "Roof"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "WoodDark",
+    "Metal",
+    "Roof"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Flag",
+    "WoodDark"
+   ]
+  ],
+  "tris": [
+   22870,
+   4526,
+   920
+  ]
+ },
+ "GateTurretW": {
+  "type": "rtower",
+  "pos": [
+   -60,
+   51.7,
+   137
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Flag",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   15704,
+   3532,
+   590
+  ]
+ },
+ "GateTurretE": {
+  "type": "rtower",
+  "pos": [
+   -20,
+   51.7,
+   137
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Flag",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   18438,
+   4014,
+   640
+  ]
+ },
+ "ViaductSouth": {
+  "type": "wing",
+  "pos": [
+   -40,
+   51.7,
+   73
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   28444,
+   6160,
+   952
+  ]
+ },
+ "CentralRange": {
+  "type": "wing",
+  "pos": [
+   -20,
+   51.7,
+   35
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "Window",
+    "WindowDark",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "Window",
+    "WindowDark",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Window",
+    "WindowDark",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   43204,
+   8168,
+   1326
+  ]
+ },
+ "NorthWestLink": {
+  "type": "wing",
+  "pos": [
+   -100,
+   51.7,
+   70
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   28900,
+   5400,
+   1008
+  ]
+ },
+ "GryffindorTower": {
+  "type": "rtower",
+  "pos": [
+   45,
+   51.7,
+   100
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Flag",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   58635,
+   15577,
+   2181
+  ]
+ },
+ "NorthEastRange": {
+  "type": "wing",
+  "pos": [
+   16,
+   51.7,
+   100
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   22972,
+   4924,
+   1136
+  ]
+ },
+ "NorthEastLink": {
+  "type": "wing",
+  "pos": [
+   45,
+   51.7,
+   72
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   22128,
+   4164,
+   816
+  ]
+ },
+ "CliffHall": {
+  "type": "wing",
+  "pos": [
+   -78,
+   51.7,
+   -112
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal",
+    "WoodDark"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   32176,
+   9166,
+   1418
+  ]
+ },
+ "CliffTurret": {
+  "type": "rtower",
+  "pos": [
+   -114,
+   51.7,
+   -111
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Flag",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   14466,
+   3068,
+   644
+  ]
+ },
+ "CliffKeep": {
+  "type": "rtower",
+  "pos": [
+   -10,
+   51.7,
+   -112
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   46849,
+   11571,
+   1543
+  ]
+ },
+ "KeepSpireA": {
+  "type": "rtower",
+  "pos": [
+   -28,
+   51.7,
+   -104
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Window",
+    "WindowDark",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   20410,
+   4468,
+   620
+  ]
+ },
+ "KeepSpireB": {
+  "type": "rtower",
+  "pos": [
+   -25,
+   51.7,
+   -96
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   9538,
+   4908,
+   479
+  ]
+ },
+ "KeepSpireC": {
+  "type": "rtower",
+  "pos": [
+   -33,
+   51.7,
+   -98
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   6618,
+   3124,
+   444
+  ]
+ },
+ "SouthRange": {
+  "type": "wing",
+  "pos": [
+   50,
+   51.7,
+   -116
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal",
+    "WoodDark"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   41468,
+   9134,
+   1250
+  ]
+ },
+ "CliffTowerE": {
+  "type": "rtower",
+  "pos": [
+   95,
+   51.7,
+   -118
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Flag",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   28052,
+   8106,
+   1214
+  ]
+ },
+ "LedgeHall": {
+  "type": "wing",
+  "pos": [
+   266,
+   46,
+   -168
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal",
+    "WoodDark"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   27984,
+   7618,
+   1328
+  ]
+ },
+ "LedgeClock": {
+  "type": "stower",
+  "pos": [
+   246,
+   46,
+   -142
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "WoodDark",
+    "Wood",
+    "Flag",
+    "Roof",
+    "Metal",
+    "Clock"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "WoodDark",
+    "Flag",
+    "Roof",
+    "Metal",
+    "Clock"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Flag",
+    "Roof",
+    "Metal",
+    "Clock"
+   ]
+  ],
+  "tris": [
+   31134,
+   7360,
+   1648
+  ]
+ },
+ "LedgeSpireA": {
+  "type": "rtower",
+  "pos": [
+   282,
+   46,
+   -140
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   21722,
+   4398,
+   524
+  ]
+ },
+ "LedgeSpireB": {
+  "type": "rtower",
+  "pos": [
+   278,
+   46,
+   -184
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Window",
+    "WindowDark",
+    "Trim",
+    "Flag",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   12114,
+   2988,
+   644
+  ]
+ },
+ "LedgeSpireC": {
+  "type": "rtower",
+  "pos": [
+   242,
+   46,
+   -180
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   11986,
+   2668,
+   444
+  ]
+ },
+ "LedgeSpireD": {
+  "type": "rtower",
+  "pos": [
+   264,
+   46,
+   -126
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Window",
+    "WindowDark",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   7366,
+   3888,
+   410
+  ]
+ },
+ "SouthWall": {
+  "type": "wall",
+  "pos": [
+   0,
+   51.7,
+   0
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Flag",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Flag",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "Flag",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   31083,
+   9323,
+   2386
+  ]
+ },
+ "TurretCloisterSW": {
+  "type": "rtower",
+  "pos": [
+   -137,
+   51.7,
+   -36
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Window",
+    "WindowDark",
+    "Trim",
+    "Flag",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   14314,
+   3428,
+   684
+  ]
+ },
+ "TowerCloisterNE": {
+  "type": "stower",
+  "pos": [
+   -64,
+   51.7,
+   38
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal",
+    "Flag"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal",
+    "Flag"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal",
+    "Flag"
+   ]
+  ],
+  "tris": [
+   29086,
+   5552,
+   788
+  ]
+ },
+ "TurretNorthWest": {
+  "type": "rtower",
+  "pos": [
+   -127,
+   51.7,
+   70
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Window",
+    "WindowDark",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   20110,
+   3916,
+   474
+  ]
+ },
+ "TowerViaductSW": {
+  "type": "stower",
+  "pos": [
+   -69,
+   51.7,
+   72
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "WoodDark",
+    "Wood",
+    "Flag",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "WoodDark",
+    "Flag",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Window",
+    "WindowDark",
+    "Trim",
+    "Flag",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   16290,
+   3876,
+   752
+  ]
+ },
+ "TurretViaductSE": {
+  "type": "rtower",
+  "pos": [
+   -11,
+   51.7,
+   71
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   12378,
+   3028,
+   460
+  ]
+ },
+ "TurretClockNW": {
+  "type": "rtower",
+  "pos": [
+   54,
+   51.7,
+   49
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Flag",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   17437,
+   3789,
+   698
+  ]
+ },
+ "TowerClockSW": {
+  "type": "stower",
+  "pos": [
+   52,
+   51.7,
+   -9
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal",
+    "Flag"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal",
+    "Flag"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal",
+    "Flag"
+   ]
+  ],
+  "tris": [
+   20390,
+   4440,
+   708
+  ]
+ },
+ "TurretLibrary": {
+  "type": "rtower",
+  "pos": [
+   -126,
+   51.7,
+   -70
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   12378,
+   3028,
+   460
+  ]
+ },
+ "TurretHospital": {
+  "type": "rtower",
+  "pos": [
+   81,
+   51.7,
+   -72
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Window",
+    "WindowDark",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   11498,
+   2720,
+   437
+  ]
+ },
+ "TurretGreatHallW": {
+  "type": "rtower",
+  "pos": [
+   -76,
+   51.7,
+   -66
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   12378,
+   3028,
+   460
+  ]
+ },
+ "TurretStairE": {
+  "type": "rtower",
+  "pos": [
+   2,
+   51.7,
+   -2
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Window",
+    "WindowDark",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   16394,
+   3748,
+   540
+  ]
+ },
+ "TurretStairW": {
+  "type": "rtower",
+  "pos": [
+   -42,
+   51.7,
+   -38
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Window",
+    "WindowDark",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   14386,
+   3388,
+   500
+  ]
+ },
+ "TurretSouthRange": {
+  "type": "rtower",
+  "pos": [
+   21,
+   51.7,
+   -116
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   11986,
+   2668,
+   444
+  ]
+ },
+ "LedgeTurret": {
+  "type": "rtower",
+  "pos": [
+   290,
+   46,
+   -166
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "WoodDark",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Flag",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Flag",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   14473,
+   3147,
+   593
+  ]
+ },
+ "SkybridgeWest": {
+  "type": "sky",
+  "pos": [
+   -130.5,
+   74.5,
+   -89.5
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Roof",
+    "Window",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Roof",
+    "Window",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Trim",
+    "Roof",
+    "Window",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   3080,
+   576,
+   96
+  ]
+ },
+ "SkybridgeStair": {
+  "type": "sky",
+  "pos": [
+   22.5,
+   80.0,
+   -13.5
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "WindowDark",
+    "Window",
+    "Trim",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   7940,
+   1396,
+   196
+  ]
+ },
+ "LedgeViaduct": {
+  "type": "viaduct",
+  "pos": [
+   182.0,
+   49.2,
+   -121.0
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "Flag"
+   ],
+   [
+    "Wall",
+    "Flag",
+    "Trim"
+   ],
+   [
+    "Wall",
+    "Flag",
+    "Trim"
+   ]
+  ],
+  "tris": [
+   12592,
+   3592,
+   1768
+  ]
+ },
+ "Viaduct": {
+  "type": "viaduct",
+  "pos": [
+   -40.0,
+   49.9,
+   213.0
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "Flag"
+   ],
+   [
+    "Wall",
+    "Flag",
+    "Trim"
+   ],
+   [
+    "Wall",
+    "Flag",
+    "Trim"
+   ]
+  ],
+  "tris": [
+   18164,
+   5220,
+   2544
+  ]
+ },
+ "CoveredBridge": {
+  "type": "covered",
+  "pos": [
+   189.0,
+   49.4,
+   30.0
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Trim",
+    "Wood",
+    "WoodDark",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Wood",
+    "WoodDark",
+    "Roof",
+    "Metal"
+   ],
+   [
+    "Wall",
+    "Wood",
+    "WoodDark",
+    "Roof",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   5698,
+   1952,
+   1212
+  ]
+ },
+ "Boathouse": {
+  "type": "boathouse",
+  "pos": [
+   -60,
+   20.6,
+   -152
+  ],
+  "slots": [
+   [
+    "Wall",
+    "Wood",
+    "WoodDark",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Trim",
+    "Metal",
+    "Flag"
+   ],
+   [
+    "Wall",
+    "Wood",
+    "WoodDark",
+    "WindowDark",
+    "Window",
+    "Roof",
+    "Trim",
+    "Metal",
+    "Flag"
+   ],
+   [
+    "Wall",
+    "Wood",
+    "WoodDark",
+    "Roof",
+    "Trim",
+    "WindowDark",
+    "Window",
+    "Metal"
+   ]
+  ],
+  "tris": [
+   6417,
+   3191,
+   1193
+  ]
+ }
+}

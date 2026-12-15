@@ -19,7 +19,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 LAYOUT = os.path.join(ROOT, "Assets/Hogwarts/Map/HogwartsLayout.json")
-TERR_DIR = os.path.join(ROOT, "Assets/Hogwarts/Terrain")
+HD = "--hd" in sys.argv        # landscape for Hogwarts_VR_HD.unity: same layout, eroded rock, denser forest; written next to it, no map
+TERR_DIR = os.path.join(ROOT, "Assets/Hogwarts/HD/Terrain" if HD else "Assets/Hogwarts/Terrain")
 MAP_DIR = os.path.join(ROOT, "Assets/Hogwarts/Map")
 os.makedirs(TERR_DIR, exist_ok=True)
 
@@ -115,6 +116,44 @@ def mesa_d(ms, X, Z):
     return np.hypot(dx, dz) + fbm(X, Z, 120, 3, 141) * 0.35 + fbm(X, Z, 32, 2, 142) * 0.12
 
 
+def warped_crag(X, Z, cell, seed):
+    """Ridged rock relief with a warped domain: broken buttresses and gullies instead of smooth folds."""
+    wx = X + fbm(X, Z, cell * 1.6, 3, seed + 1) * cell * 0.55
+    wz = Z + fbm(X, Z, cell * 1.6, 3, seed + 2) * cell * 0.55
+    fold = lambda a: np.where(a > HALF, 2 * HALF - a, np.where(a < -HALF, -2 * HALF - a, a))
+    return ridged(fold(wx), fold(wz), cell, 6, seed)
+
+
+def erode(h, mask, drops=420000, steps=70, seed=5):
+    """Vectorised droplet erosion (carves gullies, lays scree and fans) weighted by mask (0 = leave untouched)."""
+    r = np.random.default_rng(seed); n = h.shape[0]; cell = SIZE / (n - 1)
+    h = h.astype(np.float64).copy(); prob = (mask ** 0.7).ravel(); prob /= prob.sum()
+    for batch in range(14):
+        k = r.choice(prob.size, drops // 14, p=prob)
+        pz, px = (k // n) + r.random(k.size), (k % n) + r.random(k.size)
+        dx = np.zeros(k.size); dz = np.zeros(k.size); vel = np.ones(k.size); wat = np.ones(k.size); sed = np.zeros(k.size)
+        for _ in range(steps):
+            ix, iz = np.clip(px.astype(int), 0, n - 2), np.clip(pz.astype(int), 0, n - 2); fx, fz = px - ix, pz - iz
+            a, b, c, d = h[iz, ix], h[iz, ix + 1], h[iz + 1, ix], h[iz + 1, ix + 1]
+            gx = (b - a) * (1 - fz) + (d - c) * fz; gz = (c - a) * (1 - fx) + (d - b) * fx
+            h0 = a * (1 - fx) * (1 - fz) + b * fx * (1 - fz) + c * (1 - fx) * fz + d * fx * fz
+            dx = dx * 0.25 - gx * 0.75; dz = dz * 0.25 - gz * 0.75
+            l = np.hypot(dx, dz) + 1e-9; dx /= l; dz /= l
+            qx, qz = np.clip(px + dx, 0, n - 1.001), np.clip(pz + dz, 0, n - 1.001)
+            jx, jz = qx.astype(int), qz.astype(int); ux, uz = qx - jx, qz - jz
+            h1 = h[jz, jx] * (1 - ux) * (1 - uz) + h[jz, jx + 1] * ux * (1 - uz) + h[jz + 1, jx] * (1 - ux) * uz + h[jz + 1, jx + 1] * ux * uz
+            dh = h1 - h0
+            cap = np.maximum(-dh / cell, 0.02) * vel * wat * 5.0
+            dep = np.where(dh > 0, np.minimum(dh, sed), np.where(sed > cap, (sed - cap) * 0.12, -np.minimum((cap - sed) * 0.28, -dh)))
+            m = mask[iz, ix]; dep = dep * m
+            for oz, ox, w in ((0, 0, (1 - fx) * (1 - fz)), (0, 1, fx * (1 - fz)), (1, 0, (1 - fx) * fz), (1, 1, fx * fz)):
+                np.add.at(h, (iz + oz, ix + ox), dep * w * 0.6)
+            sed = np.maximum(sed - dep, 0); vel = np.sqrt(np.maximum(vel * vel - dh * 0.35, 0.05)).clip(0, 4); wat *= 0.975
+            px, pz = qx, qz
+    sm = ndimage.gaussian_filter(h, 0.8)                         # droplets leave single-cell spikes
+    return h * (1 - mask) + (sm * 0.7 + h * 0.3) * mask
+
+
 def build_heights():
     X, Z = grid(HN)
     cell = SIZE / (HN - 1)
@@ -123,7 +162,11 @@ def build_heights():
     r = np.hypot(X, Z - 80)
     rn = r + fbm(X, Z, 520, 3, 41) * 190
     m = smoothstep(860, 1450, rn)
-    h += m * (185 + 120 * fbm(X, Z, 600, 2, 53)) + m * ridged(X, Z, 300, 5, 61) * 120
+    if HD:
+        h += m * (120 + 130 * fbm(X, Z, 600, 2, 53)) + m * (warped_crag(X, Z, 420, 61) - 0.35) * 330
+        wild = m.copy()
+    else:
+        h += m * (185 + 120 * fbm(X, Z, 600, 2, 53)) + m * ridged(X, Z, 300, 5, 61) * 120
     # hills
     for hl in L["hills"]:
         d2 = ((X - hl["x"]) ** 2 + (Z - hl["z"]) ** 2) / (hl["r"] ** 2)
@@ -132,14 +175,26 @@ def build_heights():
     for pk in L.get("peaks", []):
         d2 = ((X - pk["x"]) ** 2 + (Z - pk["z"]) ** 2) / (pk["r"] ** 2)
         g = np.exp(-d2 * 2.0)
-        h += pk["h"] * g * (0.7 + 0.6 * ridged(X, Z, 90, 4, 131)) + g * ridged(X, Z, 35, 3, 137) * 25
+        if HD:
+            h += pk["h"] * g * (0.35 + 1.0 * warped_crag(X, Z, 210, 131)) + smoothstep(0.05, 0.5, g) * warped_crag(X, Z, 60, 137) * 34
+            wild = np.maximum(wild, smoothstep(0.02, 0.25, g))
+        else:
+            h += pk["h"] * g * (0.7 + 0.6 * ridged(X, Z, 90, 4, 131)) + g * ridged(X, Z, 35, 3, 137) * 25
     # flat-topped mesas with layered, stepped flanks
     for ms in L.get("mesas", []):
         d = mesa_d(ms, X, Z)
+        if HD:                                                   # broken rock massif with a wooded, uneven crown
+            p = smoothstep(1.5, 0.25, d)
+            crag = warped_crag(X, Z, 130, 143)
+            h += ms["h"] * 0.8 * p * (0.45 + 0.75 * crag) + smoothstep(0.1, 0.5, p) * (warped_crag(X, Z, 38, 147) - 0.5) * 22
+            wild = np.maximum(wild, smoothstep(0.05, 0.35, p))
+            continue
         p = np.clip((1.05 - d) / 0.35, 0, 1)                     # 0 outside, 1 on the top
         steps = np.floor(p * 5 + fbm(X, Z, 25, 2, 143) * 0.3) / 5
         prof = np.clip(steps * 0.8 + p * 0.2, 0, 1) ** 0.8
         h = np.maximum(h, ms["h"] * prof + fbm(X, Z, 20, 2, 147) * 2 * prof)
+    if HD:
+        h = erode(h, np.clip(wild, 0, 1))
     # micro detail
     h += fbm(X, Z, 35, 3, 71) * 0.9
     # flats
@@ -150,9 +205,13 @@ def build_heights():
         else:
             w = 1 - smoothstep(f["r"], f["r"] + f["blend"], d)
         h = h * (1 - w) + f["h"] * w
+        if HD and f["name"] == "Overlook":                       # keep the view open: the hilltop never rises above the terrace
+            h = np.where(d > f["r"], np.minimum(h, f["h"] - 0.6 - np.clip(d - f["r"], 0, 60) * 0.10 + np.clip(d - 78, 0, 1e4) * 2), h)
     # lake
     lake = poly_mask(L["lake"], HN)
     sdl = signed_dist(lake, cell)
+    if HD:
+        sdl = ndimage.gaussian_filter(sdl, 3) + fbm(X, Z, 28, 3, 83) * 2.2          # natural waterline instead of grid steps
     depth = np.clip(-sdl / 110, 0, 1)
     lake_h = WATER - 1.0 - (depth ** 0.7) * 15 + fbm(X, Z, 60, 2, 81) * 0.8
     bank = (WATER + 0.9 + sdl * 0.04) * (1 - smoothstep(0, 75, sdl)) + h * smoothstep(0, 75, sdl)
@@ -196,12 +255,15 @@ def apply_plateau(h, pts, top, X, Z, cell):
     jag = fbm(X, Z, 7, 2, 103)
     # sheer drop just outside the plateau edge: the Blender cliff wall (blender_cliffs.py) forms the rock face
     width = np.clip(2.5 + rock * 1.0, 1.5, 4.0)
-    t = np.clip((sdc + 1.5) / width, 0, 1)
+    inset = 5.5 if HD else 1.5                                   # HD: drop behind the Blender cliff face, never through it
+    t = np.clip((sdc + inset) / width, 0, 1)
     ledges = np.floor(t * 4 + jag * 0.8) / 4            # 3-4 stepped ledges down the face
     t = np.where(t >= 1, 1.0, np.clip(t * 0.55 + ledges * 0.45, 0, 1))   # ledges only inside the band
     w = 1 - t ** 0.6
     h = h * (1 - w) + (top - 0.3) * w + (w * (1 - w) * 4) * (rock * 4 + jag * 2)
-    h = np.where(sdc < -1.5, top - 0.3, h)
+    h = np.where(sdc < -inset, top - (0.8 if HD else 0.3), h)
+    if HD:
+        h = np.where((sdc > -inset + 4) & (sdc < 6), np.minimum(h, top - 12), h)
     return h
 
 # ---------------------------------------------------------------- splat
@@ -220,15 +282,20 @@ def build_splat(H, X, Z):
 
     rock = smoothstep(24, 36, slope + n2 * 6) + smoothstep(250, 330, H + n1 * 40)
     # bare layered rock on mesa flanks and on the tall peak
-    for ms in L.get("mesas", []):
+    if HD:                                                       # rock only where it is steep or high; grass and forest climb the rest
+        hp = H - ndimage.gaussian_filter(H, 6)
+        rock = smoothstep(31, 43, slope + n2 * 7 + hp * 1.2) + smoothstep(300, 380, H + n1 * 60 + hp * 4) * 0.9
+    for ms in [] if HD else L.get("mesas", []):
         d = mesa_d(ms, X, Z)
         rock = np.maximum(rock, smoothstep(0.66, 0.74, d) * (1 - smoothstep(1.04, 1.12, d)))
-    for pk in L.get("peaks", []):
+    for pk in [] if HD else L.get("peaks", []):
         g = np.exp(-((X - pk["x"]) ** 2 + (Z - pk["z"]) ** 2) / (pk["r"] ** 2) * 2.0)
         rock = np.maximum(rock, smoothstep(0.1, 0.3, g + n1 * 0.12))
     rock = np.clip(rock, 0, 1)
     sand = (1 - smoothstep(1.5, 7 + n2 * 3, sdl)) * (1 - smoothstep(25, 30, slope))
     path = 1 - smoothstep(-0.8, 1.2 + n2 * 0.6, pd)
+    if HD:
+        path *= 1 - smoothstep(26, 36, slope)
     plateau = 1 - smoothstep(-6, 2, sdc)
     gravel = np.clip(np.maximum.reduce([sand, path, plateau * 0.85]), 0, 1)
     ffloor = (1 - smoothstep(-40, 30 + n1 * 30, sdf)) * 0.9
@@ -254,7 +321,7 @@ def build_trees(H, slope, sdl, sdf, pd, sdc):
 
     trees = []
     # candidate jittered grid
-    for spacing, region in ((9.5, "forest"), (26.0, "grounds")):
+    for spacing, region in (((7.6, "forest"), (13.5, "grounds")) if HD else ((9.5, "forest"), (26.0, "grounds"))):
         xs = np.arange(-1450, 1450, spacing)
         X, Z = np.meshgrid(xs, xs)
         X = X + rng.uniform(-0.45, 0.45, X.shape) * spacing
@@ -263,16 +330,25 @@ def build_trees(H, slope, sdl, sdf, pd, sdc):
         f = sample(sdf, X, Z)
         if region == "forest":
             keep = f < -6 + rng.uniform(-10, 10, X.shape)
+            if HD:                                               # full density at the forest edge and round the paths, thinner where nobody can see in
+                keep &= (f > -70) | (sample(pd, X, Z) < 60) | (rng.random(X.shape) < 0.42)
         else:
             clump = value_noise(X, Z, 140, 333)
             keep = (f > 0) & (clump > 0.28) & (rng.random(X.shape) < 0.75)
             # light scattering on lower mountain slopes
             r = np.hypot(X, Z - 80)
-            keep |= (r > 820) & (rng.random(X.shape) < 0.35) & (f > 0)
+            if HD:                                               # woods climb the valley sides in stands, thinning upward; meadows keep their clumps
+                stand = fbm(X, Z, 170, 3, 335)
+                wood = smoothstep(-0.12, 0.22, stand + smoothstep(640, 900, r) * 0.28)
+                near = np.minimum.reduce([np.hypot(X - ms["x"], Z - ms["z"]) / ms["r"] for ms in L["mesas"]] + [np.hypot(X - pk["x"], Z - pk["z"]) / pk["r"] for pk in L["peaks"]])
+                dens = np.where((r > 640) | (near < 1.5), wood * 0.8, smoothstep(0.2, 0.5, clump) * 0.3)
+                keep = (f > 0) & (rng.random(X.shape) < dens)
+            else:
+                keep |= (r > 820) & (rng.random(X.shape) < 0.35) & (f > 0)
         X, Z = X[keep], Z[keep]
         h = sample(H, X, Z); s = sample(slope, X, Z)
         ok = (sample(sdl, X, Z) > 5) & (sample(sdc, X, Z) > 18) & (sample(pd, X, Z) > 3.5) \
-            & (sample(dr, X, Z) > 10) & (s < 36) & (h < 300) & (np.abs(X) < 1420) & (np.abs(Z) < 1420)
+            & (sample(dr, X, Z) > 10) & (s < (40 if HD else 36)) & (h < (330 if HD else 300)) & (np.abs(X) < 1420) & (np.abs(Z) < 1420)
         # keep clear of sites
         for site in L["sites"]:
             rad = {"pitch": 125, "greenhouse": 30, "hut": 30, "stonecircle": 30, "gardens": 55,
@@ -294,6 +370,8 @@ def build_trees(H, slope, sdl, sdf, pd, sdc):
             else:
                 typ = rng.choice([1, 0, 3], p=[0.55, 0.2, 0.25])
                 sc = rng.uniform(0.75, 1.2)
+            if HD and region == "grounds" and (math.hypot(x, z - 80) > 640 or hh > 75):
+                typ = int(rng.choice([0, 2, 1], p=[0.45, 0.42, 0.13])); sc = rng.uniform(0.7, 1.25)
             if hh > 220:
                 typ = 0
             trees.append((float(x), float(z), int(typ), float(sc), float(rng.uniform(0, 360))))
@@ -788,7 +866,7 @@ def main():
         for t in trees:
             w.writerow([f"{t[0]:.2f}", f"{t[1]:.2f}", t[2], f"{t[3]:.3f}", f"{t[4]:.1f}"])
     print("  trees", len(trees))
-    if "--nomap" in sys.argv:
+    if HD or "--nomap" in sys.argv:
         return
     img = render_map(H, trees)
     img.save(os.path.join(MAP_DIR, "Hogwarts_TopDown_Map.png"), optimize=True)

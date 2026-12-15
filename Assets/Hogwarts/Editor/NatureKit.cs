@@ -278,6 +278,40 @@ namespace Hogwarts.EditorTools
             return mesh;
         }
 
+        /// <summary>HD far mountains: same footprint idea as MountainRing, ten times finer, with warped ridges so the skyline is
+        /// broken into peaks, shoulders and gullies. One draw call, no shadows.</summary>
+        public static Mesh MountainRingHd()
+        {
+            const int rings = 96, segs = 900; const float r0 = 1330, r1 = 5400;
+            float N(float x, float z, float f, float o) => Mathf.PerlinNoise(x * f + 500 + o, z * f + 700 + o * 1.7f) * 2 - 1;
+            float H(float x, float z, float r)
+            {
+                float wx = x + N(x, z, 0.0011f, 5) * 260 + N(x, z, 0.004f, 9) * 60, wz = z + N(x, z, 0.0011f, 55) * 260 + N(x, z, 0.004f, 59) * 60;
+                float s = 0, a = 1, f = 0.00085f, prev = 1;
+                for (int o = 0; o < 8; o++) { float n = 1 - Mathf.Abs(N(wx, wz, f, 100 + o * 13)); n *= n; s += n * a * prev; prev = Mathf.Clamp01(n * 1.4f); a *= 0.52f; f *= 2.07f; }
+                float massif = 0.55f + 0.75f * Mathf.PerlinNoise(x * 0.0006f + 40, z * 0.0006f + 90);
+                float rise = Mathf.SmoothStep(0, 1, (r - r0) / 1900f), fall = 1 - 0.75f * Mathf.SmoothStep(0, 1, (r - 3600f) / 1800f);
+                return Mathf.Lerp(40f, 130f + s * 430f * massif, rise) * fall;
+            }
+            var v = new Vector3[(rings + 1) * segs]; var t = new int[rings * segs * 6]; int k = 0;
+            for (int i = 0; i <= rings; i++)
+            {
+                float r = Mathf.Lerp(r0, r1, Mathf.Pow(i / (float)rings, 1.25f));
+                for (int j = 0; j < segs; j++) { float a = j * Mathf.PI * 2 / segs, x = Mathf.Cos(a) * r, z = Mathf.Sin(a) * r; v[i * segs + j] = new Vector3(x, H(x, z, r), z); }
+            }
+            for (int i = 0; i < rings; i++)
+                for (int j = 0; j < segs; j++)
+                {
+                    int a = i * segs + j, b = i * segs + (j + 1) % segs, c = b + segs, d = a + segs;
+                    t[k++] = a; t[k++] = b; t[k++] = c; t[k++] = a; t[k++] = c; t[k++] = d;
+                }
+            var mesh = new Mesh { name = "DistantMountains", indexFormat = IndexFormat.UInt32, vertices = v, triangles = t };
+            mesh.RecalculateNormals();
+            if (mesh.normals[segs * 5].y < 0) { System.Array.Reverse(t); mesh.triangles = t; mesh.RecalculateNormals(); }
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         /// <summary>Flat lake surface grid (clipped to the lake bounds). Opaque, single material.</summary>
         public static Mesh LakeMesh(Rect bounds, float y, float cell)
         {
