@@ -16,7 +16,7 @@ MonoBehaviour:
   injectionPoint: 550
   fetchColorBuffer: 1
   requirements: 1
-  passMaterial: {fileID: 2100000, guid: 4942297deddf4ea4d8817f23493a1241, type: 2}
+  passMaterial: {fileID: 2100000, guid: 29853075af521c04bbcc53ae9d0ea88b, type: 2}
   passIndex: 0
   bindDepthStencilAttachment: 0
   m_Version: 1

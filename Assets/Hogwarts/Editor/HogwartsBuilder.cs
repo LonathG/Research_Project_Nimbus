@@ -1124,6 +1124,7 @@ namespace Hogwarts.EditorTools
             volGo.transform.SetParent(lighting.transform, false);
             var vol = volGo.AddComponent<Volume>();
             vol.isGlobal = true; vol.priority = 10; vol.sharedProfile = vp;
+            if (Hd) HogwartsMagicLook.Apply();   // enchanted-dusk grade; Tools > Hogwarts > Look switches back
 
             // one baked reflection probe around the castle
             var rpGo = new GameObject("ReflectionProbe_Castle");
