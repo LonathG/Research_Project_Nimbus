@@ -372,6 +372,7 @@ namespace Hogwarts.EditorTools
             g.SetLODs(lods.ToArray());
             g.fadeMode = LODFadeMode.None;
             g.RecalculateBounds();
+            if (Hd) HogwartsImpostors.AddLod(root, name); // final LOD: baked impostor, visible for kilometres
             PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabDir}/Trees/{name}.prefab");
             UnityEngine.Object.DestroyImmediate(root);
             return true;
@@ -591,7 +592,7 @@ namespace Hogwarts.EditorTools
             t.drawInstanced = true;
             t.heightmapPixelError = 3;
             t.basemapDistance = Hd ? 2000 : 500;
-            t.treeDistance = 1200;
+            t.treeDistance = Hd ? HogwartsImpostors.TreeDistance : 1200;
             t.treeBillboardDistance = 2000;
             t.treeLODBiasMultiplier = 0.5f; // Ultra uses lodBias 2: keep trees on cheap LODs sooner
             t.detailObjectDistance = 0; // ground cover is drawn by HogwartsGrass instead
