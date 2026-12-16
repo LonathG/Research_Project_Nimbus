@@ -44,17 +44,17 @@ namespace Hogwarts.EditorTools
             Get<Tonemapping>().mode.Override(TonemappingMode.ACES);
 
             var bloom = Get<Bloom>();
-            bloom.threshold.Override(0.8f);
-            bloom.intensity.Override(1.6f);
-            bloom.scatter.Override(0.7f);
+            bloom.threshold.Override(0.65f);
+            bloom.intensity.Override(4f);
+            bloom.scatter.Override(0.75f);
             bloom.clamp.Override(12f);                          // keeps tiny sun glints from sparkling in the headset
-            bloom.tint.Override(new Color(1f, 0.80f, 0.62f));
+            bloom.tint.Override(new Color(1f, 0.76f, 0.70f));
             bloom.highQualityFiltering.Override(false);
             bloom.downscale.Override(BloomDownscaleMode.Quarter);  // a quarter of the pixels of the old half-size chain
             bloom.maxIterations.Override(5);
 
             var ca = Get<ColorAdjustments>();
-            ca.postExposure.Override(-0.2f);
+            ca.postExposure.Override(-0.4f);
             ca.contrast.Override(20f);
             ca.saturation.Override(32f);
             ca.colorFilter.Override(new Color(1f, 0.985f, 0.98f));
