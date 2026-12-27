@@ -17,21 +17,74 @@ namespace Hogwarts.EditorTools
     {
         const string ScenePath = "Assets/Hogwarts/HD/Scenes/Hogwarts_VR_HD.unity";
         const string RootName = "Dragon Flyover";
-        const string ModelPath = "Assets/Hogwarts/Models/Creatures/Dragon_Red.fbx";
-        const string ControllerPath = "Assets/Hogwarts/Models/Creatures/Dragon_Red.controller";
+        const string ModelPath = "Assets/Hogwarts/Models/Creatures/Dragon_Fire.fbx";   // "Fire Dragon" by vinish.dev, CC BY 4.0; made by HogwartsTools/blender_fire_dragon.py
+        const string ControllerPath = "Assets/Hogwarts/Models/Creatures/Dragon_Fire.controller";
         const string AudioFolder = "Assets/Audio/Dragon/";
-        const float Scale = 1.35f;   // about 23 m wingspan
+        const float Scale = 3f;      // 7.7 m wingspan in the model: about 23 m
+
+        const string TexFolder = "Assets/Hogwarts/Models/Creatures/Textures/";
+        const string MatFolder = "Assets/Hogwarts/Models/Creatures/Materials/";
+
+        /// <summary>URP Lit materials from the PNGs blender_fire_dragon.py and dragon_orm.py write, one per material of the model.</summary>
+        static System.Collections.Generic.Dictionary<string, Material> BuildMaterials()
+        {
+            Texture2D Tex(string file, bool linear, bool normal)
+            {
+                string path = TexFolder + "Dragon_" + file + ".png";
+                var ti = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (ti == null) return null;
+                var type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                if (ti.textureType != type || ti.sRGBTexture == linear || ti.maxTextureSize != 2048)
+                {
+                    ti.textureType = type; ti.sRGBTexture = !linear; ti.maxTextureSize = 2048; ti.mipmapEnabled = true;
+                    ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.SaveAndReimport();
+                }
+                return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            }
+            if (!AssetDatabase.IsValidFolder(MatFolder.TrimEnd('/'))) AssetDatabase.CreateFolder("Assets/Hogwarts/Models/Creatures", "Materials");
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            var mats = new System.Collections.Generic.Dictionary<string, Material>();
+            foreach (var name in new[] { "Body", "Head", "Wing", "Eye", "Lid", "Breath" })
+            {
+                string path = MatFolder + "M_Dragon_" + name + ".mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m == null) { m = new Material(lit); AssetDatabase.CreateAsset(m, path); }
+                m.shader = lit;
+                m.SetTexture("_BaseMap", Tex(name + "_col", false, false)); m.SetColor("_BaseColor", Color.white);
+                var nrm = Tex(name + "_nrm", true, true);
+                m.SetTexture("_BumpMap", nrm); m.SetFloat("_BumpScale", 1f);
+                if (nrm != null) m.EnableKeyword("_NORMALMAP"); else m.DisableKeyword("_NORMALMAP");
+                var ms = Tex(name + "_ms", true, false);
+                m.SetTexture("_MetallicGlossMap", ms); m.SetFloat("_Smoothness", ms != null ? 1f : 0.35f); m.SetFloat("_Metallic", 0f);
+                if (ms != null) m.EnableKeyword("_METALLICSPECGLOSSMAP"); else m.DisableKeyword("_METALLICSPECGLOSSMAP");
+                var occ = Tex(name + "_occ", true, false);
+                m.SetTexture("_OcclusionMap", occ); m.SetFloat("_OcclusionStrength", 1f);
+                if (occ != null) m.EnableKeyword("_OCCLUSIONMAP"); else m.DisableKeyword("_OCCLUSIONMAP");
+                if (name == "Wing") { m.SetFloat("_Cull", 0f); m.doubleSidedGI = true; }   // the membranes are seen from below
+                if (name == "Eye")
+                {
+                    m.EnableKeyword("_EMISSION"); m.SetTexture("_EmissionMap", m.GetTexture("_BaseMap"));
+                    m.SetColor("_EmissionColor", new Color(1.6f, 1.1f, 0.4f)); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                }
+                EditorUtility.SetDirty(m);
+                mats[name] = m;
+            }
+            AssetDatabase.SaveAssets();
+            return mats;
+        }
 
         public static string ConfigureImport()
         {
+            var mats = BuildMaterials();
             var im = (ModelImporter)AssetImporter.GetAtPath(ModelPath);
+            foreach (var kv in mats) im.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), kv.Key), kv.Value);
             im.animationType = ModelImporterAnimationType.Generic;
             im.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             im.importCameras = false; im.importLights = false;
             im.meshCompression = ModelImporterMeshCompression.Off;
             im.importBlendShapes = false;
             var clips = im.defaultClipAnimations;
-            foreach (var c in clips) { c.loopTime = true; c.name = c.name.Contains("Glide") ? "Glide" : "Fly"; }
+            foreach (var c in clips) { c.name = c.name.Substring(c.name.LastIndexOf('|') + 1); c.loopTime = c.name != "Fire From the Air"; }
             im.clipAnimations = clips;
             im.SaveAndReimport();
 
@@ -52,11 +105,24 @@ namespace Hogwarts.EditorTools
             {
                 var clip = all.FirstOrDefault(c => c.name == name);
                 var st = sm.AddState(name); st.motion = clip;
+                st.speed = name == "Fly" ? 0.6f : 0.8f;   // slow, heavy wing beats: it is three times the model's size
                 if (name == "Fly") sm.defaultState = st;
             }
             EditorUtility.SetDirty(ctrl);
             AssetDatabase.SaveAssets();
             return "clips: " + string.Join(", ", all.Select(c => $"{c.name} {c.length:0.00}s loop={c.isLooping}"));
+        }
+
+        /// <summary>Removes the flyover from the open main scene and builds it again with the current model and sounds. Saves.</summary>
+        public static string Rebuild()
+        {
+            var scene = SceneManager.GetActiveScene();
+            if (EditorApplication.isPlayingOrWillChangePlaymode || scene.path != ScenePath) return "REFUSED\n" + HogwartsPitchSwap.Status();
+            var log = ConfigureImport() + "\n";
+            foreach (var g in scene.GetRootGameObjects().Where(g => g.name == RootName)) Undo.DestroyObjectImmediate(g);
+            log += Setup();
+            EditorSceneManager.SaveScene(scene);
+            return log + "\n" + HogwartsPitchSwap.Status();
         }
 
         /// <summary>Adds the flyover to the open main scene. Does not save.</summary>

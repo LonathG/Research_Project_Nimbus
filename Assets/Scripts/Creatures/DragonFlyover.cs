@@ -36,6 +36,8 @@ public class DragonFlyover : MonoBehaviour
     public AudioClip[] flaps;
     [Range(0f, 1f)] public float roarVolume = 1f;
     [Range(0f, 1f)] public float flapVolume = 0.8f;
+    [Tooltip("Point of the wing beat (0 to 1) at which a flap sound starts. Fire Dragon: wings top at 0.05, sweep down fastest at 0.31.")]
+    [Range(0f, 1f)] public float flapPhase = 0.18f;
     [Range(0f, 1f)] public float whooshVolume = 0.7f;
     [Tooltip("Fraction of the path at which the whoosh starts; it swells 1.3 s later, as the dragon is overhead.")]
     [Range(0f, 1f)] public float whooshAt = 0.3f;
@@ -129,8 +131,8 @@ public class DragonFlyover : MonoBehaviour
             {
                 var st = animator.GetCurrentAnimatorStateInfo(0);
                 float cycle = st.normalizedTime;
-                // the clips peak 0.25 s in; started 0.3 into the beat, the peak lands in the middle of the downstroke
-                if (Mathf.Floor(cycle - 0.3f) > Mathf.Floor(lastCycle - 0.3f))
+                // the clips peak 0.25 s in, so they start a little before the fastest part of the downstroke
+                if (Mathf.Floor(cycle - flapPhase) > Mathf.Floor(lastCycle - flapPhase))
                 {
                     var clip = flaps[Random.Range(0, flaps.Length)];
                     if (clip != null) voice.PlayOneShot(clip, flapVolume * master * Random.Range(0.85f, 1f));

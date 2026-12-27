@@ -1,7 +1,7 @@
-Dragon_Red.fbx
-  Model: "Red Dragon" by Tomek Zamojski, from Poly Pizza (https://poly.pizza/m/5SgYrV6nhws)
-  Licence: Creative Commons Attribution (CC BY). The credit above must be shown, e.g. in the exhibit's credits.
-  Rig and the Fly/Glide animations added for this project by HogwartsTools/blender_dragon.py.
+Dragon_Fire.fbx and Textures/
+  Model: "Fire Dragon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.
+  This credit must be shown in the exhibit's credits. Changed: converted to FBX, trimmed to its flying clips,
+  materials rebuilt for URP (HogwartsTools/blender_fire_dragon.py, HogwartsTools/dragon_orm.py).
 Dragon sounds (Assets/Audio/Dragon), made by HogwartsTools/make_dragon_sounds.py from CC0 recordings (no credit required):
   roar from "CC0 Deep Monster Roar" (https://opengameart.org/content/cc0-deep-monster-roar),
   wing beats from "Dragon Flap" (https://opengameart.org/node/129587); the pass-by whoosh is synthesised.
