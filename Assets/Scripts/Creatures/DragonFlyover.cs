@@ -1,0 +1,171 @@
+using UnityEngine;
+
+/// <summary>
+/// A dragon flies over the visitor once per ride: it comes from behind, passes high overhead with a roar and flies on
+/// ahead, climbing away. It starts after a few golden rings have been collected, and again after the operator resets
+/// the ride for the next visitor. The path is laid out around the visitor and moves with them, so it works on every
+/// level and at any speed. The visitor's own movement is never touched.
+/// </summary>
+public class DragonFlyover : MonoBehaviour
+{
+    [Header("When")]
+    [Tooltip("The flyover starts once this many rings have been collected.")]
+    [Min(0)] public int afterRings = 3;
+    [Tooltip("Parent of the golden rings. Collected rings disappear from under it; a reset puts them back.")]
+    public Transform rings;
+    [Tooltip("Starts the flyover by hand, for testing or for the operator.")]
+    public KeyCode testKey = KeyCode.Y;
+
+    [Header("Path, in metres around the visitor (x right, y up, z ahead)")]
+    public Vector3 start = new Vector3(35f, 48f, -170f);
+    public Vector3 control1 = new Vector3(10f, 30f, -45f);
+    public Vector3 control2 = new Vector3(-8f, 30f, 55f);
+    public Vector3 end = new Vector3(-70f, 70f, 280f);
+    [Tooltip("Seconds from start to end of the path.")]
+    [Min(3f)] public float duration = 14f;
+    [Tooltip("Never closer than this above whatever is below the dragon (castle, cliffs, ground).")]
+    [Min(5f)] public float clearance = 22f;
+    [Range(0f, 60f)] public float maxBank = 35f;
+
+    [Header("Look and sound")]
+    public Transform model;
+    public Animator animator;
+    public AudioSource voice;
+    public AudioClip roar, flap;
+    [Range(0f, 1f)] public float roarVolume = 1f;
+    [Range(0f, 1f)] public float flapVolume = 0.8f;
+    [Tooltip("Fraction of the path at which it roars; 0.3 is just before it passes overhead.")]
+    [Range(0f, 1f)] public float roarAt = 0.28f;
+    [Tooltip("Mutes with the other flight sounds when Flight Audio is muted (O).")]
+    public FlightAudio flightAudio;
+
+    Transform eye;
+    Vector3 frameRight, frameForward;
+    float t = -1f, lift, lastCycle;
+    int ringsMost;
+    bool armed = true, roared, gliding;
+    Vector3 lastPos, lastVel;
+
+    static readonly int FlyHash = Animator.StringToHash("Fly"), GlideHash = Animator.StringToHash("Glide");
+
+    void Start()
+    {
+        if (model != null) model.gameObject.SetActive(false);
+        ringsMost = CountRings();
+    }
+
+    int CountRings()
+    {
+        if (rings == null) return 0;
+        int n = 0;
+        foreach (Transform r in rings) if (r.gameObject.activeInHierarchy) n++;
+        return n;
+    }
+
+    /// <summary>Starts the flyover now, unless one is already flying.</summary>
+    public void Fly()
+    {
+        if (t >= 0f || model == null) return;
+        eye = Camera.main != null ? Camera.main.transform : null;
+        if (eye == null) return;
+        // lay the path out along where the visitor is heading
+        var heading = Vector3.ProjectOnPlane(eye.forward, Vector3.up);
+        if (heading.sqrMagnitude < 1e-4f) heading = Vector3.forward;
+        frameForward = heading.normalized;
+        frameRight = Vector3.Cross(Vector3.up, frameForward);
+        t = 0f; roared = false; gliding = false; lift = 0f; lastCycle = 0f;
+        model.gameObject.SetActive(true);
+        lastPos = PathPoint(0f); lastVel = Vector3.zero;
+        model.position = lastPos;
+        if (animator != null) animator.Play(FlyHash, 0, 0f);
+    }
+
+    void Update()
+    {
+        if (Input.GetKeyDown(testKey)) Fly();
+
+        int n = CountRings();
+        if (n > ringsMost) ringsMost = n;
+        if (n >= ringsMost && ringsMost > 0 && t < 0f) armed = true;          // all rings back: a new visitor
+        if (armed && ringsMost > 0 && ringsMost - n >= afterRings) { armed = false; Fly(); }
+
+        if (t < 0f) return;
+        t += Time.deltaTime / duration;
+        if (t >= 1f || eye == null) { Stop(); return; }
+
+        var pos = PathPoint(t);
+        // keep clear of the castle and the hills below
+        float need = Mathf.Max(0f, GroundBelow(pos) + clearance - pos.y);
+        lift = Mathf.Max(need, Mathf.MoveTowards(lift, need, 6f * Time.deltaTime));   // climbs at once, eases back down
+        pos.y += lift;
+
+        var vel = (pos - lastPos) / Mathf.Max(Time.deltaTime, 1e-4f);
+        var fwd = vel.sqrMagnitude > 1f ? vel.normalized : model.forward;
+        // bank into the turn
+        var accel = (vel - lastVel) / Mathf.Max(Time.deltaTime, 1e-4f);
+        float sideways = Vector3.Dot(accel, Vector3.Cross(Vector3.up, fwd).normalized);
+        float bank = Mathf.Clamp(-sideways * 2f, -maxBank, maxBank);
+        var rot = Quaternion.LookRotation(fwd, Vector3.up) * Quaternion.Euler(0f, 0f, bank);
+        model.SetPositionAndRotation(pos, Quaternion.Slerp(model.rotation, rot, 1f - Mathf.Exp(-Time.deltaTime * 4f)));
+        lastPos = pos; lastVel = Vector3.Lerp(lastVel, vel, 1f - Mathf.Exp(-Time.deltaTime * 6f));
+
+        // glide for the middle stretch, flap the rest
+        bool glide = t > 0.45f && t < 0.68f;
+        if (animator != null && glide != gliding) { animator.CrossFadeInFixedTime(glide ? GlideHash : FlyHash, 0.6f); gliding = glide; }
+
+        bool muted = flightAudio != null && flightAudio.mute;
+        float master = flightAudio != null ? flightAudio.masterVolume : 1f;
+        if (voice != null && !muted)
+        {
+            voice.transform.position = pos;
+            if (!roared && t >= roarAt) { roared = true; if (roar != null) voice.PlayOneShot(roar, roarVolume * master); }
+            if (!gliding && animator != null && flap != null)
+            {
+                var st = animator.GetCurrentAnimatorStateInfo(0);
+                float cycle = st.normalizedTime;
+                // the downstroke starts a quarter of the way into the wing beat
+                if (Mathf.Floor(cycle - 0.25f) > Mathf.Floor(lastCycle - 0.25f)) voice.PlayOneShot(flap, flapVolume * master);
+                lastCycle = cycle;
+            }
+        }
+    }
+
+    /// <summary>Editor previews: puts the dragon where it would be at fraction u of the path, seen from eyeT. No animation or sound.</summary>
+    public Vector3 Preview(Transform eyeT, float u)
+    {
+        eye = eyeT;
+        var heading = Vector3.ProjectOnPlane(eye.forward, Vector3.up).normalized;
+        frameForward = heading; frameRight = Vector3.Cross(Vector3.up, heading);
+        var p = PathPoint(u); var q = PathPoint(Mathf.Min(1f, u + 0.01f));
+        float up = Mathf.Max(0f, GroundBelow(p) + clearance - p.y);
+        p.y += up; q.y += up;
+        model.gameObject.SetActive(true);
+        model.SetPositionAndRotation(p, Quaternion.LookRotation(q - p, Vector3.up));
+        eye = null;
+        return p;
+    }
+
+    Vector3 PathPoint(float u)
+    {
+        float a = 1f - u;
+        var local = a * a * a * start + 3f * a * a * u * control1 + 3f * a * u * u * control2 + u * u * u * end;
+        var origin = eye != null ? eye.position : transform.position;
+        return origin + frameRight * local.x + Vector3.up * local.y + frameForward * local.z;
+    }
+
+    static float GroundBelow(Vector3 p)
+    {
+        float h = float.NegativeInfinity;
+        var terrain = Terrain.activeTerrain;
+        if (terrain != null) h = terrain.SampleHeight(p) + terrain.transform.position.y;
+        if (Physics.Raycast(new Vector3(p.x, p.y + 300f, p.z), Vector3.down, out var hit, 600f, ~0, QueryTriggerInteraction.Ignore))
+            h = Mathf.Max(h, hit.point.y);
+        return h;
+    }
+
+    void Stop()
+    {
+        t = -1f;
+        if (model != null) model.gameObject.SetActive(false);
+    }
+}
