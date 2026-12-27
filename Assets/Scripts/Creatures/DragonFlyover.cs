@@ -47,8 +47,8 @@ public class DragonFlyover : MonoBehaviour
     public AudioClip[] flaps;
     [Range(0f, 1f)] public float roarVolume = 1f;
     [Range(0f, 1f)] public float flapVolume = 0.8f;
-    [Tooltip("Point of the wing beat (0 to 1) at which a flap sound starts. Fire Dragon: wings top at 0.05, sweep down fastest at 0.31.")]
-    [Range(0f, 1f)] public float flapPhase = 0.18f;
+    [Tooltip("Point of the wing beat (0 to 1) at which a flap sound starts. Hogwarts dragon: wings top at 0, sweep down fastest at 0.22.")]
+    [Range(0f, 1f)] public float flapPhase = 0.06f;
     [Range(0f, 1f)] public float whooshVolume = 0.7f;
     [Tooltip("Fraction of the path at which the whoosh starts; it swells 1.3 s later, as the dragon is overhead.")]
     [Range(0f, 1f)] public float whooshAt = 0.3f;

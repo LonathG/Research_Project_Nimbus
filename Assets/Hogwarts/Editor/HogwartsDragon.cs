@@ -17,10 +17,10 @@ namespace Hogwarts.EditorTools
     {
         const string ScenePath = "Assets/Hogwarts/HD/Scenes/Hogwarts_VR_HD.unity";
         const string RootName = "Dragon Flyover";
-        const string ModelPath = "Assets/Hogwarts/Models/Creatures/Dragon_Fire.fbx";   // "Fire Dragon" by vinish.dev, CC BY 4.0; made by HogwartsTools/blender_fire_dragon.py
-        const string ControllerPath = "Assets/Hogwarts/Models/Creatures/Dragon_Fire.controller";
+        const string ModelPath = "Assets/Hogwarts/Models/Creatures/Dragon_Hogwarts.fbx";   // our own dragon: HogwartsTools/Blender/HogwartsDragon.blend
+        const string ControllerPath = "Assets/Hogwarts/Models/Creatures/Dragon_Hogwarts.controller";
         const string AudioFolder = "Assets/Audio/Dragon/";
-        const float Scale = 3f;      // 7.7 m wingspan in the model: about 23 m
+        const float Scale = 1f;      // modelled at full size: 24 m wingspan, 26 m nose to tail
 
         const string TexFolder = "Assets/Hogwarts/Models/Creatures/Textures/";
         const string MatFolder = "Assets/Hogwarts/Models/Creatures/Materials/";
@@ -30,7 +30,7 @@ namespace Hogwarts.EditorTools
         {
             Texture2D Tex(string file, bool linear, bool normal)
             {
-                string path = TexFolder + "Dragon_" + file + ".png";
+                string path = TexFolder + "DragonX_" + file + ".png";
                 var ti = AssetImporter.GetAtPath(path) as TextureImporter;
                 if (ti == null) return null;
                 var type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
@@ -44,30 +44,28 @@ namespace Hogwarts.EditorTools
             if (!AssetDatabase.IsValidFolder(MatFolder.TrimEnd('/'))) AssetDatabase.CreateFolder("Assets/Hogwarts/Models/Creatures", "Materials");
             var lit = Shader.Find("Universal Render Pipeline/Lit");
             var mats = new System.Collections.Generic.Dictionary<string, Material>();
-            foreach (var name in new[] { "Body", "Head", "Wing", "Eye", "Lid", "Breath" })
+            // key: material name in the FBX; textures baked by HogwartsTools/Blender/HogwartsDragon.blend
+            var specs = new (string mat, string col, string nrm, Color tint, float smooth, bool twoSided)[]
             {
-                string path = MatFolder + "M_Dragon_" + name + ".mat";
+                ("M_Dragon_Body", "Body_col", "Body_nrm", Color.white, 0.42f, false),
+                ("M_Dragon_Membrane", "Wing_col", null, Color.white, 0.25f, true),    // seen from below: both sides
+                ("M_Dragon_Horn", null, null, new Color(0.55f, 0.47f, 0.36f), 0.3f, false),
+            };
+            foreach (var sp in specs)
+            {
+                string path = MatFolder + sp.mat + ".mat";
                 var m = AssetDatabase.LoadAssetAtPath<Material>(path);
                 if (m == null) { m = new Material(lit); AssetDatabase.CreateAsset(m, path); }
                 m.shader = lit;
-                m.SetTexture("_BaseMap", Tex(name + "_col", false, false)); m.SetColor("_BaseColor", Color.white);
-                var nrm = Tex(name + "_nrm", true, true);
+                m.SetTexture("_BaseMap", sp.col != null ? Tex(sp.col, false, false) : null); m.SetColor("_BaseColor", sp.tint);
+                var nrm = sp.nrm != null ? Tex(sp.nrm, true, true) : null;
                 m.SetTexture("_BumpMap", nrm); m.SetFloat("_BumpScale", 1f);
                 if (nrm != null) m.EnableKeyword("_NORMALMAP"); else m.DisableKeyword("_NORMALMAP");
-                var ms = Tex(name + "_ms", true, false);
-                m.SetTexture("_MetallicGlossMap", ms); m.SetFloat("_Smoothness", ms != null ? 1f : 0.35f); m.SetFloat("_Metallic", 0f);
-                if (ms != null) m.EnableKeyword("_METALLICSPECGLOSSMAP"); else m.DisableKeyword("_METALLICSPECGLOSSMAP");
-                var occ = Tex(name + "_occ", true, false);
-                m.SetTexture("_OcclusionMap", occ); m.SetFloat("_OcclusionStrength", 1f);
-                if (occ != null) m.EnableKeyword("_OCCLUSIONMAP"); else m.DisableKeyword("_OCCLUSIONMAP");
-                if (name == "Wing") { m.SetFloat("_Cull", 0f); m.doubleSidedGI = true; }   // the membranes are seen from below
-                if (name == "Eye")
-                {
-                    m.EnableKeyword("_EMISSION"); m.SetTexture("_EmissionMap", m.GetTexture("_BaseMap"));
-                    m.SetColor("_EmissionColor", new Color(1.6f, 1.1f, 0.4f)); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-                }
+                m.SetTexture("_MetallicGlossMap", null); m.DisableKeyword("_METALLICSPECGLOSSMAP");
+                m.SetFloat("_Smoothness", sp.smooth); m.SetFloat("_Metallic", 0f);
+                m.SetFloat("_Cull", sp.twoSided ? 0f : 2f); m.doubleSidedGI = sp.twoSided;
                 EditorUtility.SetDirty(m);
-                mats[name] = m;
+                mats[sp.mat] = m;
             }
             AssetDatabase.SaveAssets();
             return mats;
@@ -84,7 +82,7 @@ namespace Hogwarts.EditorTools
             im.meshCompression = ModelImporterMeshCompression.Off;
             im.importBlendShapes = false;
             var clips = im.defaultClipAnimations;
-            foreach (var c in clips) { c.name = c.name.Substring(c.name.LastIndexOf('|') + 1); c.loopTime = c.name != "Fire From the Air"; }
+            foreach (var c in clips) { c.name = c.name.Substring(c.name.LastIndexOf('|') + 1); c.loopTime = true; }
             im.clipAnimations = clips;
             im.SaveAndReimport();
 
@@ -105,7 +103,7 @@ namespace Hogwarts.EditorTools
             {
                 var clip = all.FirstOrDefault(c => c.name == name);
                 var st = sm.AddState(name); st.motion = clip;
-                st.speed = name == "Fly" ? 0.6f : 0.8f;   // slow, heavy wing beats: it is three times the model's size
+                st.speed = 1f;   // the clips are made at the right pace: 1.6 s wing beat, 4 s glide
                 if (name == "Fly") sm.defaultState = st;
             }
             EditorUtility.SetDirty(ctrl);
@@ -168,6 +166,7 @@ namespace Hogwarts.EditorTools
             voice.minDistance = 30f; voice.maxDistance = 700f; voice.dopplerLevel = 0.4f; voice.priority = 32;
 
             fly.model = dragon.transform; fly.animator = anim; fly.voice = voice;
+            fly.flapPhase = 0.06f;   // wings top at 0, sweep down fastest at 0.22 of the beat
             AssignSounds(fly);
             fly.rings = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Golden Rings")?.transform;
             fly.flightAudio = Object.FindFirstObjectByType<FlightAudio>();
