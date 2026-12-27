@@ -34,9 +34,9 @@ namespace Hogwarts.EditorTools
                 var ti = AssetImporter.GetAtPath(path) as TextureImporter;
                 if (ti == null) return null;
                 var type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-                if (ti.textureType != type || ti.sRGBTexture == linear || ti.maxTextureSize != 2048)
+                if (ti.textureType != type || ti.sRGBTexture == linear || ti.maxTextureSize != 4096)
                 {
-                    ti.textureType = type; ti.sRGBTexture = !linear; ti.maxTextureSize = 2048; ti.mipmapEnabled = true;
+                    ti.textureType = type; ti.sRGBTexture = !linear; ti.maxTextureSize = 4096; ti.mipmapEnabled = true;
                     ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.SaveAndReimport();
                 }
                 return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
@@ -49,7 +49,8 @@ namespace Hogwarts.EditorTools
             {
                 ("M_Dragon_Body", "Body_col", "Body_nrm", Color.white, 0.42f, false),
                 ("M_Dragon_Membrane", "Wing_col", null, Color.white, 0.25f, true),    // seen from below: both sides
-                ("M_Dragon_Horn", null, null, new Color(0.55f, 0.47f, 0.36f), 0.3f, false),
+                ("M_Dragon_Horn", "Body_col", "Body_nrm", Color.white, 0.35f, false),   // horns, spikes and claws share the body atlas
+                ("M_Dragon_Teeth", "Body_col", "Body_nrm", Color.white, 0.5f, false),
             };
             foreach (var sp in specs)
             {

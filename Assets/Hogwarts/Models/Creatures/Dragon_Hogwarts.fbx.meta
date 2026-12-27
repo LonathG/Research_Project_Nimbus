@@ -19,6 +19,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: M_Dragon_Membrane
     second: {fileID: 2100000, guid: c805fa57b78fd47428f27d937a657621, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Dragon_Teeth
+    second: {fileID: 2100000, guid: 2ae70b0d608f93a499b4a219c6f3c372, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -47,8 +52,8 @@ ModelImporter:
     clipAnimations:
     - serializedVersion: 16
       name: Fly
-      takeName: Fly
-      internalID: -4506558747437489242
+      takeName: Dragon_Rig|Fly
+      internalID: -4715647378579799007
       firstFrame: 0
       lastFrame: 48
       wrapMode: 0
@@ -76,8 +81,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Glide
-      takeName: Glide
-      internalID: 6096901722153810939
+      takeName: Dragon_Rig|Glide
+      internalID: -4331243439821515329
       firstFrame: 0
       lastFrame: 120
       wrapMode: 0

@@ -1,6 +1,7 @@
 Dragon_Hogwarts.fbx and Textures/DragonX_*
   Our own dragon, modelled, rigged, animated and textured for this project in Blender.
-  Source file: HogwartsTools/Blender/HogwartsDragon.blend (the Fly and Glide clips are keyed by HogwartsTools/dragon_animate.py).
+  Built from the reference picture by HogwartsTools/Blender/build_dragon.py (mesh, rig, weights, materials);
+  the Fly and Glide clips are keyed by HogwartsTools/dragon_animate.py; saved as HogwartsTools/Blender/HogwartsDragon.blend.
   No licence or credit needed.
 Dragon sounds (Assets/Audio/Dragon), made by HogwartsTools/make_dragon_sounds.py from CC0 recordings (no credit required):
   roar from "CC0 Deep Monster Roar" (https://opengameart.org/content/cc0-deep-monster-roar),
