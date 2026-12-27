@@ -55,7 +55,7 @@ ModelImporter:
       takeName: Dragon_Rig|Fly
       internalID: -4715647378579799007
       firstFrame: 0
-      lastFrame: 48
+      lastFrame: 66
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -84,7 +84,7 @@ ModelImporter:
       takeName: Dragon_Rig|Glide
       internalID: -4331243439821515329
       firstFrame: 0
-      lastFrame: 120
+      lastFrame: 180
       wrapMode: 0
       orientationOffsetY: 0
       level: 0

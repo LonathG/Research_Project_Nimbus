@@ -20,6 +20,9 @@ for m in list(bpy.data.meshes):
 # ------------------------------------------------------------------ skeleton for the skin modifier
 # facing -Y, Z up, metres; about 25 m nose to tail, 26 m wingspan
 P, R, E = {}, {}, []
+WS = 1.4   # wing length factor: the wings reach out this much further from the shoulder (about 33 m span)
+def wp(x, y, z, s):
+    return Vector(((2.0 + (x - 2.0) * WS) * s, -3.0 + (y + 3.0) * WS, 3.0 + (z - 3.0) * WS * 0.8))
 def p(n, co, r): P[n] = Vector(co); R[n] = r if isinstance(r, tuple) else (r, r)
 def e(a, b): E.append((a, b))
 def chain(names):
@@ -43,11 +46,11 @@ for s, S in ((1, 'L'), (-1, 'R')):
     # big shoulder muscles carry the wings
     p('shoulder' + S, (1.45 * s, -3.2, 2.6), (1.0, 1.0)); e('chest', 'shoulder' + S)
     p('wroot' + S, (2.0 * s, -3.0, 3.0), 0.66); e('shoulder' + S, 'wroot' + S)
-    p('welbow' + S, (5.0 * s, -2.2, 4.0), 0.46); e('wroot' + S, 'welbow' + S)
-    p('wwrist' + S, (8.6 * s, -3.4, 4.4), 0.32); e('welbow' + S, 'wwrist' + S)
-    p('thumb' + S, (9.0 * s, -4.3, 4.85), 0.14); e('wwrist' + S, 'thumb' + S)
+    p('welbow' + S, wp(5.0, -2.2, 4.0, s), 0.5); e('wroot' + S, 'welbow' + S)
+    p('wwrist' + S, wp(8.6, -3.4, 4.4, s), 0.34); e('welbow' + S, 'wwrist' + S)
+    p('thumb' + S, wp(9.0, -4.3, 4.85, s), 0.16); e('wwrist' + S, 'thumb' + S)
     for k, tip in enumerate([(13.0, -1.4, 4.2), (12.4, 2.6, 3.4), (9.8, 5.0, 2.8), (6.6, 5.6, 2.3)]):
-        tipv = Vector((tip[0] * s, tip[1], tip[2])); w = P['wwrist' + S]
+        tipv = wp(tip[0], tip[1], tip[2], s); w = P['wwrist' + S]
         mid = w.lerp(tipv, 0.45) + Vector((0, 0, 0.25))
         p('f%dm' % k + S, mid, 0.16 - 0.02 * k); e('wwrist' + S, 'f%dm' % k + S)
         p('f%dt' % k + S, tipv, 0.07); e('f%dm' % k + S, 'f%dt' % k + S)
@@ -105,9 +108,9 @@ for s in (1, -1):
         cone(teeth, Vector((x, y, 2.86 - 0.02 * k)), Vector((x, y - 0.05, 2.58 - 0.02 * k)), 0.05 + 0.004 * k, segs=5, rings=3)
         cone(teeth, Vector((x * 0.95, y + 0.1, 2.6 + 0.0 * k)), Vector((x * 0.95, y + 0.05, 2.84)), 0.04 + 0.003 * k, segs=5, rings=3)
     # claws: wing thumb and finger tips, three toes per foot
-    cone(horn, Vector((9.0 * s, -4.3, 4.85)), Vector((9.35 * s, -5.1, 5.15)), 0.12, bend=Vector((0, -0.3, -1)))
+    cone(horn, wp(9.0, -4.3, 4.85, s), wp(9.0, -4.3, 4.85, s) + Vector((0.35 * s, -0.8, 0.3)), 0.13, bend=Vector((0, -0.3, -1)))
     for tip in [(13.0, -1.4, 4.2), (12.4, 2.6, 3.4), (9.8, 5.0, 2.8), (6.6, 5.6, 2.3)]:
-        t = Vector((tip[0] * s, tip[1], tip[2])); d = (t - Vector((8.6 * s, -3.4, 4.4))).normalized()
+        t = wp(tip[0], tip[1], tip[2], s); d = (t - wp(8.6, -3.4, 4.4, s)).normalized()
         cone(horn, t - d * 0.1, t + d * 0.55, 0.07, bend=Vector((0, 0, -1)))
     for k in (-1, 0, 1):
         b = Vector((1.45 * s + 0.18 * k, 0.55, -3.05)); cone(horn, b, b + Vector((0.08 * k, -0.45, -0.25)), 0.09, bend=Vector((0, 0, -1)))

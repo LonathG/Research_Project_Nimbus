@@ -20,7 +20,7 @@ namespace Hogwarts.EditorTools
         const string ModelPath = "Assets/Hogwarts/Models/Creatures/Dragon_Hogwarts.fbx";   // our own dragon: HogwartsTools/Blender/HogwartsDragon.blend
         const string ControllerPath = "Assets/Hogwarts/Models/Creatures/Dragon_Hogwarts.controller";
         const string AudioFolder = "Assets/Audio/Dragon/";
-        const float Scale = 1f;      // modelled at full size: 24 m wingspan, 26 m nose to tail
+        const float Scale = 1f;      // modelled at full size: 35 m wingspan, 25 m nose to tail
 
         const string TexFolder = "Assets/Hogwarts/Models/Creatures/Textures/";
         const string MatFolder = "Assets/Hogwarts/Models/Creatures/Materials/";
@@ -48,7 +48,7 @@ namespace Hogwarts.EditorTools
             var specs = new (string mat, string col, string nrm, Color tint, float smooth, bool twoSided)[]
             {
                 ("M_Dragon_Body", "Body_col", "Body_nrm", Color.white, 0.42f, false),
-                ("M_Dragon_Membrane", "Wing_col", null, Color.white, 0.25f, true),    // seen from below: both sides
+                ("M_Dragon_Membrane", "Wing_col", null, new Color(0.72f, 0.55f, 0.5f), 0.25f, true),   // darker: the sun shines on the thin skin    // seen from below: both sides
                 ("M_Dragon_Horn", "Body_col", "Body_nrm", Color.white, 0.35f, false),   // horns, spikes and claws share the body atlas
                 ("M_Dragon_Teeth", "Body_col", "Body_nrm", Color.white, 0.5f, false),
             };
@@ -104,7 +104,7 @@ namespace Hogwarts.EditorTools
             {
                 var clip = all.FirstOrDefault(c => c.name == name);
                 var st = sm.AddState(name); st.motion = clip;
-                st.speed = 1f;   // the clips are made at the right pace: 1.6 s wing beat, 4 s glide
+                st.speed = 1f;   // the clips are made at the right pace: 2.2 s wing beat, 6 s glide
                 if (name == "Fly") sm.defaultState = st;
             }
             EditorUtility.SetDirty(ctrl);
@@ -167,7 +167,7 @@ namespace Hogwarts.EditorTools
             voice.minDistance = 30f; voice.maxDistance = 700f; voice.dopplerLevel = 0.4f; voice.priority = 32;
 
             fly.model = dragon.transform; fly.animator = anim; fly.voice = voice;
-            fly.flapPhase = 0.06f;   // wings top at 0, sweep down fastest at 0.22 of the beat
+            fly.flapPhase = 0.17f;   // 2.2 s beat: wings top at 0, sweep down fastest at 0.28; the flap sound peaks 0.25 s in
             AssignSounds(fly);
             fly.rings = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Golden Rings")?.transform;
             fly.flightAudio = Object.FindFirstObjectByType<FlightAudio>();

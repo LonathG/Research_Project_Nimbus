@@ -47,8 +47,8 @@ public class DragonFlyover : MonoBehaviour
     public AudioClip[] flaps;
     [Range(0f, 1f)] public float roarVolume = 1f;
     [Range(0f, 1f)] public float flapVolume = 0.8f;
-    [Tooltip("Point of the wing beat (0 to 1) at which a flap sound starts. Hogwarts dragon: wings top at 0, sweep down fastest at 0.22.")]
-    [Range(0f, 1f)] public float flapPhase = 0.06f;
+    [Tooltip("Where in the Fly clip each flap sound starts. Hogwarts dragon: wings top at 0, sweep down fastest at 0.28; the sound peaks 0.25 s in.")]
+    [Range(0f, 1f)] public float flapPhase = 0.17f;
     [Range(0f, 1f)] public float whooshVolume = 0.7f;
     [Tooltip("Fraction of the path at which the whoosh starts; it swells 1.3 s later, as the dragon is overhead.")]
     [Range(0f, 1f)] public float whooshAt = 0.3f;
@@ -68,6 +68,7 @@ public class DragonFlyover : MonoBehaviour
     bool armed = true, roared, whooshed, gliding;
     Vector3 lastPos, lastVel;
 
+    float bank, bankVel, liftVel; Vector3 lastFlat;
     static readonly int FlyHash = Animator.StringToHash("Fly"), GlideHash = Animator.StringToHash("Glide");
 
     void Start()
@@ -104,11 +105,11 @@ public class DragonFlyover : MonoBehaviour
         var first = PathPoint(0f);
         if (InView(new Bounds(first, Vector3.one * 30f))) return;   // try again next frame
         waiting = false;
-        t = 0f; roared = false; whooshed = false; gliding = false; released = false; lift = 0f; lastCycle = 0f; unseen = 0f;
+        t = 0f; bank = 0f; bankVel = 0f; liftVel = 0f; lastFlat = Vector3.zero; roared = false; whooshed = false; gliding = false; released = false; lift = 0f; lastCycle = 0f; unseen = 0f;
         model.gameObject.SetActive(true);
         if (bodies == null || bodies.Length == 0) bodies = model.GetComponentsInChildren<Renderer>(true);
-        lastPos = first; lastVel = Vector3.zero; lastEye = eye.position;
-        model.position = lastPos;
+        lastPos = first; lastVel = (PathPoint(0.01f) - first) / (0.01f * duration); lastEye = eye.position;
+        model.SetPositionAndRotation(lastPos, Quaternion.LookRotation(lastVel.normalized, Vector3.up));
         if (animator != null) animator.Play(FlyHash, 0, 0f);
     }
 
@@ -149,22 +150,28 @@ public class DragonFlyover : MonoBehaviour
         }
         // keep clear of the castle and the hills below
         float need = Mathf.Max(0f, GroundBelow(pos) + clearance - pos.y);
-        lift = Mathf.Max(need, Mathf.MoveTowards(lift, need, 6f * Time.deltaTime));   // climbs at once, eases back down
+        // climbs smoothly over rising ground (a heavy animal does not hop), and eases back down slowly
+        lift = Mathf.SmoothDamp(lift, need, ref liftVel, need > lift ? 0.7f : 3f, Mathf.Infinity, dt);
+        if (lift < need - 8f) lift = need - 8f;   // never closer than clearance - 8 m to the ground
         pos.y += lift;
 
         var vel = (pos - lastPos) / dt;
-        var fwd = vel.sqrMagnitude > 1f ? vel.normalized : model.forward;
-        // bank into the turn
-        var accel = (vel - lastVel) / Mathf.Max(Time.deltaTime, 1e-4f);
-        float sideways = Vector3.Dot(accel, Vector3.Cross(Vector3.up, fwd).normalized);
-        float bank = Mathf.Clamp(-sideways * 2f, -maxBank, maxBank);
-        var rot = Quaternion.LookRotation(fwd, Vector3.up) * Quaternion.Euler(0f, 0f, bank);
-        model.SetPositionAndRotation(pos, Quaternion.Slerp(model.rotation, rot, 1f - Mathf.Exp(-Time.deltaTime * 4f)));
-        lastPos = pos; lastVel = Vector3.Lerp(lastVel, vel, 1f - Mathf.Exp(-Time.deltaTime * 6f));
+        lastVel = Vector3.Lerp(lastVel, vel, 1f - Mathf.Exp(-dt * 3f));   // heading follows the smoothed flight, not frame noise
+        var fwd = lastVel.sqrMagnitude > 1f ? lastVel.normalized : model.forward;
+        // bank by how fast it is turning, and pitch with the climb, both eased so the body rolls like something heavy
+        var flatFwd = Vector3.ProjectOnPlane(fwd, Vector3.up);
+        float turn = lastFlat.sqrMagnitude > 1e-4f && flatFwd.sqrMagnitude > 1e-4f ? Vector3.SignedAngle(lastFlat, flatFwd, Vector3.up) / dt : 0f;
+        if (flatFwd.sqrMagnitude > 1e-4f) lastFlat = flatFwd;
+        bank = Mathf.SmoothDamp(bank, Mathf.Clamp(-turn * 1.5f, -maxBank, maxBank), ref bankVel, 0.8f, Mathf.Infinity, dt);
+        var flatDir = flatFwd.sqrMagnitude > 1e-4f ? flatFwd.normalized : model.forward;
+        float climb = Mathf.Clamp(Mathf.Atan2(fwd.y, Mathf.Max(0.01f, flatFwd.magnitude)) * Mathf.Rad2Deg, -20f, 20f);
+        var rot = Quaternion.LookRotation(flatDir, Vector3.up) * Quaternion.Euler(-climb, 0f, bank);
+        model.SetPositionAndRotation(pos, Quaternion.Slerp(model.rotation, rot, 1f - Mathf.Exp(-dt * 2.5f)));
+        lastPos = pos;
 
         // glide for the middle stretch, flap the rest, then glide in long stretches as it goes
         bool glide = (t > 0.45f && t < 0.68f) || (t > 1.1f && Mathf.Repeat(t, 0.6f) > 0.35f);
-        if (animator != null && glide != gliding) { animator.CrossFadeInFixedTime(glide ? GlideHash : FlyHash, 0.6f); gliding = glide; }
+        if (animator != null && glide != gliding) { animator.CrossFadeInFixedTime(glide ? GlideHash : FlyHash, 1.2f); gliding = glide; }
 
         bool muted = flightAudio != null && flightAudio.mute;
         float master = flightAudio != null ? flightAudio.masterVolume : 1f;
