@@ -31,9 +31,14 @@ public class DragonFlyover : MonoBehaviour
     public Transform model;
     public Animator animator;
     public AudioSource voice;
-    public AudioClip roar, flap;
+    public AudioClip roar, whoosh;
+    [Tooltip("Wing beats; one is picked at random each beat so they never sound looped.")]
+    public AudioClip[] flaps;
     [Range(0f, 1f)] public float roarVolume = 1f;
     [Range(0f, 1f)] public float flapVolume = 0.8f;
+    [Range(0f, 1f)] public float whooshVolume = 0.7f;
+    [Tooltip("Fraction of the path at which the whoosh starts; it swells 1.3 s later, as the dragon is overhead.")]
+    [Range(0f, 1f)] public float whooshAt = 0.3f;
     [Tooltip("Fraction of the path at which it roars; 0.3 is just before it passes overhead.")]
     [Range(0f, 1f)] public float roarAt = 0.28f;
     [Tooltip("Mutes with the other flight sounds when Flight Audio is muted (O).")]
@@ -43,7 +48,7 @@ public class DragonFlyover : MonoBehaviour
     Vector3 frameRight, frameForward;
     float t = -1f, lift, lastCycle;
     int ringsMost;
-    bool armed = true, roared, gliding;
+    bool armed = true, roared, whooshed, gliding;
     Vector3 lastPos, lastVel;
 
     static readonly int FlyHash = Animator.StringToHash("Fly"), GlideHash = Animator.StringToHash("Glide");
@@ -73,7 +78,7 @@ public class DragonFlyover : MonoBehaviour
         if (heading.sqrMagnitude < 1e-4f) heading = Vector3.forward;
         frameForward = heading.normalized;
         frameRight = Vector3.Cross(Vector3.up, frameForward);
-        t = 0f; roared = false; gliding = false; lift = 0f; lastCycle = 0f;
+        t = 0f; roared = false; whooshed = false; gliding = false; lift = 0f; lastCycle = 0f;
         model.gameObject.SetActive(true);
         lastPos = PathPoint(0f); lastVel = Vector3.zero;
         model.position = lastPos;
@@ -119,12 +124,17 @@ public class DragonFlyover : MonoBehaviour
         {
             voice.transform.position = pos;
             if (!roared && t >= roarAt) { roared = true; if (roar != null) voice.PlayOneShot(roar, roarVolume * master); }
-            if (!gliding && animator != null && flap != null)
+            if (!whooshed && t >= whooshAt) { whooshed = true; if (whoosh != null) voice.PlayOneShot(whoosh, whooshVolume * master); }
+            if (!gliding && animator != null && flaps != null && flaps.Length > 0)
             {
                 var st = animator.GetCurrentAnimatorStateInfo(0);
                 float cycle = st.normalizedTime;
-                // the downstroke starts a quarter of the way into the wing beat
-                if (Mathf.Floor(cycle - 0.25f) > Mathf.Floor(lastCycle - 0.25f)) voice.PlayOneShot(flap, flapVolume * master);
+                // the clips peak 0.25 s in; started 0.3 into the beat, the peak lands in the middle of the downstroke
+                if (Mathf.Floor(cycle - 0.3f) > Mathf.Floor(lastCycle - 0.3f))
+                {
+                    var clip = flaps[Random.Range(0, flaps.Length)];
+                    if (clip != null) voice.PlayOneShot(clip, flapVolume * master * Random.Range(0.85f, 1f));
+                }
                 lastCycle = cycle;
             }
         }

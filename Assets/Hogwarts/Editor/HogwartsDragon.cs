@@ -35,7 +35,7 @@ namespace Hogwarts.EditorTools
             im.clipAnimations = clips;
             im.SaveAndReimport();
 
-            foreach (var name in new[] { "Dragon_Roar", "Dragon_Flap" })
+            foreach (var name in new[] { "Dragon_Roar", "Dragon_Flap_1", "Dragon_Flap_2", "Dragon_Flap_3", "Dragon_Whoosh" })
             {
                 var ai = (AudioImporter)AssetImporter.GetAtPath(AudioFolder + name + ".wav");
                 var s = ai.defaultSampleSettings;
@@ -102,8 +102,7 @@ namespace Hogwarts.EditorTools
             voice.minDistance = 30f; voice.maxDistance = 700f; voice.dopplerLevel = 0.4f; voice.priority = 32;
 
             fly.model = dragon.transform; fly.animator = anim; fly.voice = voice;
-            fly.roar = AssetDatabase.LoadAssetAtPath<AudioClip>(AudioFolder + "Dragon_Roar.wav");
-            fly.flap = AssetDatabase.LoadAssetAtPath<AudioClip>(AudioFolder + "Dragon_Flap.wav");
+            AssignSounds(fly);
             fly.rings = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Golden Rings")?.transform;
             fly.flightAudio = Object.FindFirstObjectByType<FlightAudio>();
             dragon.SetActive(false);
@@ -111,12 +110,62 @@ namespace Hogwarts.EditorTools
             return Check();
         }
 
+        static void AssignSounds(DragonFlyover fly)
+        {
+            AudioClip C(string n) => AssetDatabase.LoadAssetAtPath<AudioClip>(AudioFolder + n + ".wav");
+            fly.roar = C("Dragon_Roar"); fly.whoosh = C("Dragon_Whoosh");
+            fly.flaps = new[] { C("Dragon_Flap_1"), C("Dragon_Flap_2"), C("Dragon_Flap_3") };
+        }
+
+        /// <summary>Re-imports the sounds and puts them on the flyover already in the scene. Saves the scene.</summary>
+        public static string UpdateSounds()
+        {
+            ConfigureImport();
+            var f = Object.FindFirstObjectByType<DragonFlyover>(FindObjectsInactive.Include);
+            if (f == null) return "not set up";
+            Undo.RecordObject(f, "Dragon sounds");
+            AssignSounds(f);
+            EditorUtility.SetDirty(f);
+            EditorSceneManager.MarkSceneDirty(f.gameObject.scene);
+            EditorSceneManager.SaveScene(f.gameObject.scene);
+            return Check();
+        }
+
+        /// <summary>
+        /// The 3D dragon sounds need exactly one ear, on the head camera, so they turn with the visitor's head.
+        /// Switches off every other enabled AudioListener in the scene (only when the head camera has one). Does not save.
+        /// </summary>
+        public static string OneEar()
+        {
+            var listeners = Object.FindObjectsByType<AudioListener>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var head = listeners.FirstOrDefault(l => l.isActiveAndEnabled && l.GetComponent<Camera>() != null && l.CompareTag("MainCamera"));
+            var sb = new System.Text.StringBuilder("listeners: " + string.Join(", ", listeners.Select(l => $"{l.name}(enabled={l.enabled} active={l.gameObject.activeInHierarchy})")));
+            if (head == null) return sb.Append("\nno enabled listener on the head camera: nothing changed").ToString();
+            foreach (var l in listeners)
+                if (l != head && l.enabled && l.gameObject.activeInHierarchy)
+                {
+                    Undo.RecordObject(l, "One ear"); l.enabled = false; EditorUtility.SetDirty(l);
+                    EditorSceneManager.MarkSceneDirty(l.gameObject.scene);
+                    sb.Append($"\nswitched off the listener on {l.name}");
+                }
+            return sb.Append($"\nhead listener: {head.name}").ToString();
+        }
+
+        /// <summary>Batch mode: opens the main scene and runs UpdateSounds.</summary>
+        public static void BatchSounds()
+        {
+            string r;
+            try { EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single); r = OneEar() + "\n"; EditorSceneManager.SaveScene(SceneManager.GetActiveScene()); r += UpdateSounds(); }
+            catch (System.Exception e) { r = "ERROR " + e; }
+            File.WriteAllText("HogwartsTools/Screens/dragon_batch.txt", r);
+        }
+
         public static string Check()
         {
             var f = Object.FindFirstObjectByType<DragonFlyover>(FindObjectsInactive.Include);
             if (f == null) return "not set up";
             var smr = f.model.GetComponentInChildren<SkinnedMeshRenderer>(true);
-            return $"model={f.model} anim={f.animator?.runtimeAnimatorController} roar={f.roar} flap={f.flap} rings={(f.rings ? f.rings.childCount : -1)} flightAudio={f.flightAudio}"
+            return $"model={f.model} anim={f.animator?.runtimeAnimatorController} roar={f.roar} flaps={(f.flaps != null ? f.flaps.Length : 0)} whoosh={f.whoosh} rings={(f.rings ? f.rings.childCount : -1)} flightAudio={f.flightAudio}"
                 + $" tris={(smr ? smr.sharedMesh.triangles.Length / 3 : 0)} mats={(smr ? string.Join(",", smr.sharedMaterials.Select(m => m ? m.shader.name : "null")) : "")}\n" + HogwartsPitchSwap.Status();
         }
 
