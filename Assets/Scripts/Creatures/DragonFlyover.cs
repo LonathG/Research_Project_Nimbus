@@ -3,8 +3,10 @@ using UnityEngine;
 /// <summary>
 /// A dragon flies over the visitor once per ride: it comes from behind, passes high overhead with a roar and flies on
 /// ahead, climbing away. It starts after a few golden rings have been collected, and again after the operator resets
-/// the ride for the next visitor. The path is laid out around the visitor and moves with them, so it works on every
-/// level and at any speed. The visitor's own movement is never touched.
+/// the ride for the next visitor. Up to the moment it has passed overhead the path is laid out around the visitor and
+/// moves with them, so it works on every level and at any speed; after that it flies on by itself through the world,
+/// faster than the visitor, so it really goes away. It only appears and disappears where the visitor cannot see it:
+/// out of view, or so far off that it is a speck. The visitor's own movement is never touched.
 /// </summary>
 public class DragonFlyover : MonoBehaviour
 {
@@ -26,6 +28,15 @@ public class DragonFlyover : MonoBehaviour
     [Tooltip("Never closer than this above whatever is below the dragon (castle, cliffs, ground).")]
     [Min(5f)] public float clearance = 22f;
     [Range(0f, 60f)] public float maxBank = 35f;
+    [Tooltip("Fraction of the path after which the dragon stops following the visitor and flies on by itself.")]
+    [Range(0.3f, 0.9f)] public float releaseAt = 0.5f;
+    [Tooltip("Speed it flies away at, in m/s; always at least this much faster than the visitor.")]
+    [Min(5f)] public float awaySpeed = 45f;
+    [Min(0f)] public float fasterThanVisitor = 15f;
+    [Tooltip("Hides once it is this far away even if the visitor still looks at it (a 23 m dragon is a dot there).")]
+    [Min(100f)] public float vanishDistance = 900f;
+    [Tooltip("Hides once it has been out of the visitor's view for this long.")]
+    [Min(0.1f)] public float outOfViewTime = 1.0f;
 
     [Header("Look and sound")]
     public Transform model;
@@ -48,7 +59,11 @@ public class DragonFlyover : MonoBehaviour
 
     Transform eye;
     Vector3 frameRight, frameForward;
-    float t = -1f, lift, lastCycle;
+    float t = -1f, lift, lastCycle, unseen;
+    bool waiting, released;
+    Vector3 freeVel, lastEye;
+    float visitorSpeed;
+    Renderer[] bodies;
     int ringsMost;
     bool armed = true, roared, whooshed, gliding;
     Vector3 lastPos, lastVel;
@@ -72,17 +87,27 @@ public class DragonFlyover : MonoBehaviour
     /// <summary>Starts the flyover now, unless one is already flying.</summary>
     public void Fly()
     {
-        if (t >= 0f || model == null) return;
+        if (t >= 0f || waiting || model == null) return;
         eye = Camera.main != null ? Camera.main.transform : null;
         if (eye == null) return;
+        waiting = true;   // starts as soon as its first point is out of the visitor's view
+        TryStart();
+    }
+
+    void TryStart()
+    {
         // lay the path out along where the visitor is heading
         var heading = Vector3.ProjectOnPlane(eye.forward, Vector3.up);
         if (heading.sqrMagnitude < 1e-4f) heading = Vector3.forward;
         frameForward = heading.normalized;
         frameRight = Vector3.Cross(Vector3.up, frameForward);
-        t = 0f; roared = false; whooshed = false; gliding = false; lift = 0f; lastCycle = 0f;
+        var first = PathPoint(0f);
+        if (InView(new Bounds(first, Vector3.one * 30f))) return;   // try again next frame
+        waiting = false;
+        t = 0f; roared = false; whooshed = false; gliding = false; released = false; lift = 0f; lastCycle = 0f; unseen = 0f;
         model.gameObject.SetActive(true);
-        lastPos = PathPoint(0f); lastVel = Vector3.zero;
+        if (bodies == null || bodies.Length == 0) bodies = model.GetComponentsInChildren<Renderer>(true);
+        lastPos = first; lastVel = Vector3.zero; lastEye = eye.position;
         model.position = lastPos;
         if (animator != null) animator.Play(FlyHash, 0, 0f);
     }
@@ -96,17 +121,38 @@ public class DragonFlyover : MonoBehaviour
         if (n >= ringsMost && ringsMost > 0 && t < 0f) armed = true;          // all rings back: a new visitor
         if (armed && ringsMost > 0 && ringsMost - n >= afterRings) { armed = false; Fly(); }
 
+        if (waiting) { if (eye == null) waiting = false; else TryStart(); }
         if (t < 0f) return;
+        if (eye == null) { Stop(); return; }
+        float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+        visitorSpeed = Mathf.Lerp(visitorSpeed, (eye.position - lastEye).magnitude / dt, 1f - Mathf.Exp(-dt * 2f));
+        lastEye = eye.position;
         t += Time.deltaTime / duration;
-        if (t >= 1f || eye == null) { Stop(); return; }
 
-        var pos = PathPoint(t);
+        Vector3 pos;
+        if (t < releaseAt) pos = PathPoint(t);
+        else
+        {
+            // on its own: keeps its heading, climbs gently and pulls away from the visitor
+            if (!released) { released = true; freeVel = lastVel; }
+            float want = Mathf.Max(awaySpeed, visitorSpeed + fasterThanVisitor);
+            var flat = Vector3.ProjectOnPlane(freeVel, Vector3.up);
+            if (flat.sqrMagnitude < 1f) flat = frameForward;
+            flat = flat.normalized * Mathf.MoveTowards(flat.magnitude, want, 8f * dt);
+            freeVel = flat + Vector3.up * Mathf.MoveTowards(freeVel.y, 7f, 3f * dt);
+            pos = lastPos - Vector3.up * lift + freeVel * dt;
+
+            // gone only when the visitor cannot see it go
+            float far = (pos - eye.position).magnitude;
+            unseen = InView(BodyBounds()) ? 0f : unseen + dt;
+            if (unseen >= outOfViewTime || far >= vanishDistance) { Stop(); return; }
+        }
         // keep clear of the castle and the hills below
         float need = Mathf.Max(0f, GroundBelow(pos) + clearance - pos.y);
         lift = Mathf.Max(need, Mathf.MoveTowards(lift, need, 6f * Time.deltaTime));   // climbs at once, eases back down
         pos.y += lift;
 
-        var vel = (pos - lastPos) / Mathf.Max(Time.deltaTime, 1e-4f);
+        var vel = (pos - lastPos) / dt;
         var fwd = vel.sqrMagnitude > 1f ? vel.normalized : model.forward;
         // bank into the turn
         var accel = (vel - lastVel) / Mathf.Max(Time.deltaTime, 1e-4f);
@@ -116,8 +162,8 @@ public class DragonFlyover : MonoBehaviour
         model.SetPositionAndRotation(pos, Quaternion.Slerp(model.rotation, rot, 1f - Mathf.Exp(-Time.deltaTime * 4f)));
         lastPos = pos; lastVel = Vector3.Lerp(lastVel, vel, 1f - Mathf.Exp(-Time.deltaTime * 6f));
 
-        // glide for the middle stretch, flap the rest
-        bool glide = t > 0.45f && t < 0.68f;
+        // glide for the middle stretch, flap the rest, then glide in long stretches as it goes
+        bool glide = (t > 0.45f && t < 0.68f) || (t > 1.1f && Mathf.Repeat(t, 0.6f) > 0.35f);
         if (animator != null && glide != gliding) { animator.CrossFadeInFixedTime(glide ? GlideHash : FlyHash, 0.6f); gliding = glide; }
 
         bool muted = flightAudio != null && flightAudio.mute;
@@ -175,9 +221,24 @@ public class DragonFlyover : MonoBehaviour
         return h;
     }
 
+    Bounds BodyBounds()
+    {
+        var b = new Bounds(model.position, Vector3.one * 25f);
+        if (bodies != null) foreach (var r in bodies) if (r != null && r.enabled) b.Encapsulate(r.bounds);
+        b.Expand(10f);   // a little margin: the edge of a headset's view is wider than the camera's
+        return b;
+    }
+
+    bool InView(Bounds b)
+    {
+        var cam = Camera.main;
+        if (cam == null) return false;
+        return GeometryUtility.TestPlanesAABB(GeometryUtility.CalculateFrustumPlanes(cam), b);
+    }
+
     void Stop()
     {
-        t = -1f;
+        t = -1f; waiting = false;
         if (model != null) model.gameObject.SetActive(false);
     }
 }
